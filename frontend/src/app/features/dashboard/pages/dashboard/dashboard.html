@@ -1,0 +1,33 @@
+<header class="page-heading">
+  <div>
+    <div class="title-line"><h1>Tableau de bord</h1><span class="chip">Données de démo</span></div>
+    <p>Suivez l’inventaire, les mouvements de stock et les commandes.</p>
+  </div>
+  <div class="actions">
+    <button type="button" class="button" (click)="inventory.exportCsv()"><app-icon name="download" /> Exporter</button>
+    <button type="button" class="button primary" (click)="entry.open()"><app-icon name="plus" /> Entrée de stock</button>
+  </div>
+</header>
+<app-stock-entry #entry />
+@if (entry.message()) { <p class="notice" role="status"><app-icon name="check" /> {{ entry.message() }}</p> }
+<div class="dashboard">
+  <section class="metrics" aria-label="Indicateurs">
+    @for (metric of metrics(); track metric.label) {
+      <article class="panel metric" [class]="metric.tone">
+        <span class="metric-icon"><app-icon [name]="metric.icon" /></span>
+        <h2>{{ metric.label }}</h2>
+        <strong>{{ metric.value }}</strong>
+        <p>{{ metric.hint }}</p>
+      </article>
+    }
+  </section>
+  <div class="dashboard-row">
+    <app-stock-movements />
+    <app-availability />
+  </div>
+  <app-inventory #inventory />
+  <div class="dashboard-row">
+    <app-recent-orders />
+    <app-stock-assistant />
+  </div>
+</div>

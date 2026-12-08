@@ -1,0 +1,80 @@
+<div class="workspace" [attr.data-theme]="workspace.dark() ? 'dark' : 'light'">
+  <a class="skip-link" href="#workspace-content">Aller au contenu</a>
+  @if (menuOpen()) {
+    <button class="scrim" type="button" aria-label="Fermer le menu" (click)="menuOpen.set(false)"></button>
+  }
+  <aside id="navigation" class="sidebar" [class.is-open]="menuOpen()">
+    <a class="brand" routerLink="/" (click)="menuOpen.set(false)">
+      <span class="brand-icon"><app-icon name="logo" /></span>
+      <span>Smart Enterprise<small>Gestion d’entreprise</small></span>
+    </a>
+
+    <nav aria-label="Navigation principale">
+      @for (group of groups; track group.title) {
+        <p class="nav-label">{{ group.title }}</p>
+        @for (link of group.links; track link.path) {
+          <a class="nav-link" [routerLink]="link.path" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)">
+            <app-icon [name]="link.icon" />
+            <span>{{ link.label }}</span>
+            @if (link.icon === 'stock' && stock.belowThreshold().length) {
+              <span class="nav-count" [attr.aria-label]="stock.belowThreshold().length + ' alertes'">
+                {{ stock.belowThreshold().length }}
+              </span>
+            }
+          </a>
+        }
+      }
+      <p class="nav-label">Espace de travail</p>
+      <a class="nav-link" routerLink="/parametres" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)">
+        <app-icon name="settings" /> <span>Paramètres</span>
+      </a>
+    </nav>
+
+    <div class="profile">
+      <span class="profile-initials" aria-hidden="true">AD</span>
+      <span><strong>Admin</strong><small>Responsable stock</small></span>
+    </div>
+  </aside>
+
+  <div class="workspace-body">
+    <header class="toolbar">
+      <button type="button" class="icon-button menu-button" aria-label="Ouvrir le menu"
+        aria-controls="navigation" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.update(value => !value)">
+        <app-icon name="menu" />
+      </button>
+      <form class="search" role="search" (submit)="submitSearch($event)">
+        <app-icon name="search" />
+        <input #searchInput type="search" aria-label="Rechercher dans l’inventaire"
+          placeholder="Produit ou référence…" [value]="workspace.search()"
+          (input)="workspace.search.set(searchInput.value)">
+        <kbd aria-hidden="true">/</kbd>
+      </form>
+      <div class="toolbar-actions">
+        <button type="button" class="icon-button" aria-label="Basculer le thème sombre"
+          [attr.aria-pressed]="workspace.dark()" (click)="workspace.toggleTheme()">
+          <app-icon [name]="workspace.dark() ? 'sun' : 'moon'" />
+        </button>
+        <button type="button" class="icon-button notifications-button" aria-label="Alertes de stock"
+          aria-controls="stock-alerts" [attr.aria-expanded]="alertsOpen()" (click)="alertsOpen.update(value => !value)">
+          <app-icon name="bell" />
+          @if (stock.belowThreshold().length) { <i></i> }
+        </button>
+        @if (alertsOpen()) {
+          <section class="notification-panel" id="stock-alerts" aria-label="Alertes de stock">
+            <h2>Alertes de stock</h2>
+            @for (product of stock.belowThreshold(); track product.sku) {
+              <p>{{ product.name }} <strong>{{ product.quantity }} / {{ product.threshold }}</strong></p>
+            } @empty {
+              <p>Aucun produit sous le seuil.</p>
+            }
+            <a routerLink="/stocks" (click)="alertsOpen.set(false)">Consulter les stocks <app-icon name="arrow" /></a>
+          </section>
+        }
+      </div>
+    </header>
+    <main id="workspace-content" class="workspace-main">
+      <router-outlet />
+    </main>
+  </div>
+</div>

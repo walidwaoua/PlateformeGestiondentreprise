@@ -1,0 +1,31 @@
+<section class="panel" id="inventaire" aria-label="Inventaire">
+  <div class="panel-heading">
+    <div><h2>{{ title() }}</h2><p>{{ products().length }} {{ products().length === 1 ? 'référence' : 'références' }}</p></div>
+    <div class="filters" aria-label="Filtres de stock">
+      @for (option of filters; track option.value) {
+        <button type="button" [attr.aria-pressed]="filter() === option.value" (click)="filter.set(option.value)">
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">Produit</th><th scope="col">En stock</th><th scope="col">Seuil</th><th scope="col">Niveau</th><th scope="col">Statut</th></tr></thead>
+      <tbody>
+        @for (product of products(); track product.sku) {
+          @let status = productStatus(product);
+          <tr>
+            <td><span class="product"><span class="initials" aria-hidden="true">{{ product.name.slice(0, 2).toUpperCase() }}</span><span><strong>{{ product.name }}</strong><small>{{ product.sku }} · {{ product.category }}</small></span></span></td>
+            <td><strong>{{ product.quantity }}</strong></td>
+            <td class="muted">{{ product.threshold }}</td>
+            <td><meter [class]="status.tone" min="0" [attr.max]="product.threshold * 2" [value]="product.quantity" [attr.aria-label]="'Niveau de stock de ' + product.name"></meter></td>
+            <td><span class="chip status" [class]="status.tone">{{ status.label }}</span></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="empty">Aucun produit ne correspond à la recherche.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

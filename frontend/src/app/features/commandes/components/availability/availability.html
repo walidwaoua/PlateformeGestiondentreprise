@@ -1,0 +1,31 @@
+<section class="panel">
+  <div class="panel-heading">
+    <div><h2>Vérifier la disponibilité</h2><p>Avant de confirmer une commande</p></div>
+    <span class="chip check-icon"><app-icon name="check" /></span>
+  </div>
+  <form (submit)="confirm($event)">
+    <label class="field">Produit
+      <select #productInput [value]="sku()" (change)="sku.set(productInput.value); notice.set('')">
+        @for (item of stock.products(); track item.sku) { <option [value]="item.sku">{{ item.name }} · {{ item.sku }}</option> }
+      </select>
+    </label>
+    <div class="quantity-row">
+      <label class="field">Quantité demandée
+        <input #units type="number" min="1" step="1" required [value]="quantity()" (input)="quantity.set(units.valueAsNumber); notice.set('')">
+      </label>
+      <div class="availability"><span>Disponible</span><strong>{{ product()?.quantity ?? 0 }} <small>u.</small></strong></div>
+    </div>
+    <button class="button primary" type="submit" [disabled]="!canConfirm()">Confirmer la commande <app-icon name="arrow" /></button>
+    <p class="result" [class.insufficient]="!canConfirm() && !notice()" aria-live="polite">
+      @if (notice()) {
+        {{ notice() }}
+      } @else if (!validQuantity()) {
+        Saisissez une quantité entière positive.
+      } @else if (canConfirm()) {
+        <app-icon name="check" /> Stock suffisant pour cette quantité.
+      } @else {
+        <app-icon name="warning" /> Il manque {{ quantity() - (product()?.quantity ?? 0) }} unités.
+      }
+    </p>
+  </form>
+</section>

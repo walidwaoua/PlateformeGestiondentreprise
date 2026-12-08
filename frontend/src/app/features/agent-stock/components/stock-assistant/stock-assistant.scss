@@ -1,0 +1,12 @@
+:host { display: block; min-width: 0; }
+.heading { display: flex; align-items: center; gap: 8px; }
+.assistant-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: var(--violet); background: var(--violet-soft); font-size: 16px; }
+.assistant-body { display: grid; gap: 10px; padding: 0 19px 17px; }
+.log { display: grid; gap: 8px; max-height: 190px; overflow: auto; }
+.message { justify-self: start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-muted); font-size: 12px; overflow-wrap: anywhere; }
+.message.outgoing { justify-self: end; background: var(--blue-soft); color: var(--accent); }
+.suggestions { display: flex; gap: 6px; flex-wrap: wrap; }
+.suggestions button { border: 1px solid var(--line); border-radius: 7px; background: var(--surface); padding: 5px 7px; color: var(--accent); font-size: 11px; font-weight: 650; }
+.suggestions button:hover { background: var(--blue-soft); }
+form { display: flex; align-items: center; gap: 7px; }
+@media (max-width: 500px) { .assistant-body { padding-inline: 14px; } }

@@ -1,0 +1,22 @@
+<section class="panel">
+  <div class="panel-heading">
+    <div class="heading"><span class="assistant-icon"><app-icon name="spark" /></span><div><h2>Agent de stock</h2><p>Analyse de l’inventaire de démo</p></div></div>
+    <span class="chip violet">Simulation</span>
+  </div>
+  <div class="assistant-body">
+    <div #log class="log" role="log" aria-label="Conversation avec l’agent">
+      @for (message of messages(); track $index) {
+        <p class="message" [class.outgoing]="message.role === 'user'">{{ message.body }}</p>
+      }
+    </div>
+    <div class="suggestions">
+      @for (suggestion of suggestions; track suggestion) {
+        <button type="button" (click)="ask(suggestion)">{{ suggestion }}</button>
+      }
+    </div>
+    <form (submit)="send($event)">
+      <input #entry type="text" class="text-input" aria-label="Question à l’agent de stock" placeholder="Poser une question…" [value]="question()" (input)="question.set(entry.value)">
+      <button type="submit" class="icon-button button primary" aria-label="Envoyer" [disabled]="!question().trim()"><app-icon name="arrow" /></button>
+    </form>
+  </div>
+</section>

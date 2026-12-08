@@ -1,0 +1,24 @@
+<section class="panel" aria-label="Mouvements de stock">
+  <div class="panel-heading">
+    <div><h2>Mouvements de stock</h2><p>Entrées et sorties des 7 derniers jours</p></div>
+    <div class="legend"><span>Entrées</span><span>Sorties</span></div>
+  </div>
+  <div class="chart" aria-label="Unités par jour" role="group">
+    <div class="chart-axis" aria-hidden="true">
+      @for (tick of ticks(); track tick) { <span>{{ tick }}</span> }
+    </div>
+    <div class="guides" aria-hidden="true"></div>
+    <ul class="days" aria-label="Mouvements journaliers">
+      @for (day of days(); track day.day) {
+        <li [attr.aria-label]="day.day + ' · ' + day.incoming + ' entrées, ' + day.outgoing + ' sorties'"
+            [attr.title]="day.day + ' · ' + day.incoming + ' entrées, ' + day.outgoing + ' sorties'">
+          <div class="bars" aria-hidden="true">
+            <span class="incoming" [style.height.%]="day.incoming / max() * 100"></span>
+            <span class="outgoing" [style.height.%]="day.outgoing / max() * 100"></span>
+          </div>
+          <span class="day" aria-hidden="true">{{ day.day }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+</section>

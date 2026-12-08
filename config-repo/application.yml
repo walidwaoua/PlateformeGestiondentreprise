@@ -1,0 +1,5 @@
+# Configuration partagée par les services métier.
+spring:
+  mvc:
+    problemdetails:
+      enabled: true
