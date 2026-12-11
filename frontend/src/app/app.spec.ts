@@ -1,10 +1,28 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { AuthService } from './core/auth/auth.service';
 import { routes } from './app.routes';
 
 describe('Smart Enterprise', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter(routes)] }));
+  beforeEach(() => TestBed.configureTestingModule({
+    providers: [
+      provideRouter(routes),
+      {
+        provide: AuthService,
+        useValue: {
+          isAuthenticated: signal(true).asReadonly(),
+          initials: signal('AD').asReadonly(),
+          displayName: signal('Admin Demo').asReadonly(),
+          username: signal('admin').asReadonly(),
+          hasAnyRole: () => true,
+          login: async () => undefined,
+          logout: async () => undefined,
+        },
+      },
+    ],
+  }));
 
   it('renders the dashboard and filters the inventory from the toolbar', async () => {
     const harness = await RouterTestingHarness.create('/');

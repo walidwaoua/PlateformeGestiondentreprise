@@ -77,6 +77,58 @@ Le profil local du stock utilise H2 en mémoire et charge deux références de d
 
 Le dossier [frontend/](frontend/) contient une application Angular avec sa propre configuration npm. Depuis la racine, lancer `cd frontend`, puis `npm ci` et `npm start`. Le serveur de développement écoute sur le port 4200 et transmet les requêtes `/api/**` à la passerelle sur le port 8080.
 
+## Authentification et autorisation (Keycloak + OAuth2/OIDC)
+
+Le socle d’authentification est désormais basé sur Keycloak, OAuth 2.0 Authorization Code + PKCE (S256), et des API Spring Boot protégées en Resource Server JWT.
+
+### Ce qui est en place
+
+- **Keycloak**: realm `smart-enterprise`, client public SPA, inscription activée, vérification email activée, mot de passe oublié activé, protection brute-force activée.
+- **Spring Security**: validation JWT (signature/JWKS, issuer, audience, expiration), RBAC (`USER`, `ADMIN`), sécurité stateless, réponses 401/403 JSON.
+- **API Gateway + microservices sensibles**: sécurité appliquée au niveau gateway **et** dans `service-stock`, `service-commande`, `service-utilisateurs`.
+- **Frontend Angular**: intégration Keycloak JS, garde d’authentification, garde par rôle, interceptor Bearer token uniquement vers URLs API de confiance, renouvellement automatique.
+- **Provisioning utilisateur métier**: `service-utilisateurs` stocke les profils métier via le `sub` Keycloak (idempotent, anti-duplication email/username). Les credentials restent dans Keycloak.
+
+### Démarrage local (manuel, base H2 pour tests)
+
+1. Copier `.env.example` vers `.env` et renseigner au minimum `KEYCLOAK_ADMIN` et `KEYCLOAK_ADMIN_PASSWORD`.
+2. Démarrer Keycloak local (mode dev, persistance locale Keycloak):
+   ```powershell
+   docker compose up -d
+   ```
+3. Compiler les services:
+   ```powershell
+   mvn package
+   ```
+4. Lancer les services:
+   ```powershell
+   java -jar service-discovery/target/service-discovery-0.0.1-SNAPSHOT.jar
+   java -jar config-server/target/config-server-0.0.1-SNAPSHOT.jar
+   java -jar service-utilisateurs/target/service-utilisateurs-0.0.1-SNAPSHOT.jar
+   java -jar service-stock/target/service-stock-0.0.1-SNAPSHOT.jar
+   java -jar service-commande/target/service-commande-0.0.1-SNAPSHOT.jar
+   java -jar api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar
+   ```
+5. Démarrer le frontend:
+   ```powershell
+   cd frontend
+   npm ci
+   npm start
+   ```
+6. Ouvrir `http://localhost:4200/auth/login`.
+
+### Production (PostgreSQL Keycloak)
+
+Un fichier `docker-compose.prod.yml` est fourni pour Keycloak + PostgreSQL persistant. Il faut configurer les variables `KC_DB_*`, `KEYCLOAK_HOSTNAME`, SMTP et TLS avant usage.
+
+### Notes de sécurité
+
+- Ne jamais exposer de secrets dans le frontend.
+- Ne pas utiliser d’origines CORS ou redirect URIs wildcard en production.
+- Forcer HTTPS en production.
+- Conserver les rôles privilégiés (`ADMIN`) hors auto-attribution.
+- Les mots de passe et hashing sont uniquement gérés par Keycloak.
+
 ## Plan de livraison
 
 | Sprint | Modules concernés | Critère d’acceptation |

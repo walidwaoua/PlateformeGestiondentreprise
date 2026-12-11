@@ -1,5 +1,6 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../auth/auth.service';
 import { StockStore } from '../../features/stock/data-access/stock.store';
 import { Icon, IconName } from '../../shared/ui/icon/icon';
 import { WorkspaceStore } from './workspace.store';
@@ -14,6 +15,7 @@ import { WorkspaceStore } from './workspace.store';
 export class Workspace {
   protected readonly workspace = inject(WorkspaceStore);
   protected readonly stock = inject(StockStore);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly searchInput = viewChild.required<ElementRef<HTMLInputElement>>('searchInput');
   protected readonly menuOpen = signal(false);
@@ -38,6 +40,10 @@ export class Workspace {
     } else if (this.router.url !== '/stocks' && this.router.url !== '/catalogue') {
       void this.router.navigate(['/stocks']);
     }
+  }
+
+  protected async logout() {
+    await this.auth.logout();
   }
 
   protected onShortcut(event: KeyboardEvent) {

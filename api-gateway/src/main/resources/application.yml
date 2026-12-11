@@ -3,6 +3,11 @@ server:
 spring:
   application:
     name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:9000/realms/smart-enterprise}
   cloud:
     gateway:
       server:
@@ -16,7 +21,15 @@ spring:
               uri: lb://service-commande
               predicates:
                 - Path=/api/commandes/**
+            - id: utilisateurs
+              uri: lb://service-utilisateurs
+              predicates:
+                - Path=/api/utilisateurs/**
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+app:
+  security:
+    audience: ${KEYCLOAK_API_AUDIENCE:smart-enterprise-api}
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}

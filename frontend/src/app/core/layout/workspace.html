@@ -29,11 +29,14 @@
       <a class="nav-link" routerLink="/parametres" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)">
         <app-icon name="settings" /> <span>Paramètres</span>
       </a>
+      <button class="nav-link nav-button" type="button" (click)="logout()">
+        <app-icon name="logout" /> <span>Déconnexion</span>
+      </button>
     </nav>
 
     <div class="profile">
-      <span class="profile-initials" aria-hidden="true">AD</span>
-      <span><strong>Admin</strong><small>Responsable stock</small></span>
+      <span class="profile-initials" aria-hidden="true">{{ auth.initials() }}</span>
+      <span><strong>{{ auth.displayName() || 'Utilisateur' }}</strong><small>{{ auth.username() || 'Compte sécurisé' }}</small></span>
     </div>
   </aside>
 

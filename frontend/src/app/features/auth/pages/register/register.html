@@ -1,0 +1,31 @@
+<section class="auth-page">
+  <div class="auth-panel visual-panel" aria-hidden="true">
+    <div>
+      <p class="page-overline">Smart Enterprise</p>
+      <h1>Create your account.</h1>
+      <p>Registration, email verification and password policies are enforced by Keycloak.</p>
+    </div>
+  </div>
+
+  <div class="auth-panel form-panel">
+    <header>
+      <p class="page-overline">New user</p>
+      <h2>Sign up</h2>
+      <p>You will be redirected to the secure registration form.</p>
+    </header>
+
+    @if (unavailable()) {
+      <p class="auth-error" role="alert">{{ unavailable() }}</p>
+    }
+
+    <button class="button primary auth-cta" type="button" [disabled]="loading()" (click)="register()">
+      @if (loading()) { <span class="loader" aria-hidden="true"></span> }
+      <span>{{ loading() ? 'Redirecting…' : 'Create account with Keycloak' }}</span>
+    </button>
+
+    <p class="auth-links">
+      Already have an account?
+      <a routerLink="/auth/login">Sign in</a>
+    </p>
+  </div>
+</section>

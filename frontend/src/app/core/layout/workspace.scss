@@ -84,6 +84,14 @@
   app-icon { font-size: 16px; }
 }
 
+.nav-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+}
+
 .nav-count {
   margin-inline-start: auto;
   min-width: 21px;
