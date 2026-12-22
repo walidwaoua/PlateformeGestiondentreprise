@@ -2,9 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../../core/auth/auth.service';
+import { Icon } from '../../../../shared/ui/icon/icon';
+import { AuthLayout } from '../../components/auth-layout/auth-layout';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, AuthLayout, Icon],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

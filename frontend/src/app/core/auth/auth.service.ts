@@ -24,6 +24,7 @@ export class AuthService {
     clientId: authConfig.clientId,
   });
   private readonly authenticated = signal(false);
+  private readonly roleState = signal<readonly string[]>([]);
   private readonly profile = signal<KeycloakProfile | null>(null);
   private readonly unavailableMessage = signal<string | null>(null);
   private refreshHandle: ReturnType<typeof setInterval> | null = null;
@@ -47,10 +48,7 @@ export class AuthService {
     const fallback = p.username?.trim().charAt(0) ?? p.email?.trim().charAt(0) ?? '?';
     return (first + last || fallback).toUpperCase();
   });
-  readonly roles = computed(() => {
-    const roles = this.keycloak.tokenParsed?.realm_access?.roles;
-    return Array.isArray(roles) ? roles : [];
-  });
+  readonly roles = this.roleState.asReadonly();
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -79,6 +77,7 @@ export class AuthService {
     }
 
     this.authenticated.set(authenticated);
+    this.syncRoles();
     if (authenticated) {
       const claims = this.keycloak.tokenParsed;
       this.profile.set({
@@ -107,6 +106,7 @@ export class AuthService {
     this.stopRefreshTimer();
     this.profile.set(null);
     this.authenticated.set(false);
+    this.roleState.set([]);
     await this.keycloak.logout({ redirectUri: `${window.location.origin}/auth/login` });
   }
 
@@ -114,6 +114,7 @@ export class AuthService {
     if (!this.authenticated()) return null;
     try {
       await this.keycloak.updateToken(30);
+      this.syncRoles();
       return this.keycloak.token ?? null;
     } catch {
       await this.handleSessionExpired();
@@ -143,6 +144,7 @@ export class AuthService {
   private async refreshToken(): Promise<void> {
     try {
       await this.keycloak.updateToken(30);
+      this.syncRoles();
     } catch {
       await this.handleSessionExpired();
     }
@@ -166,7 +168,12 @@ export class AuthService {
     this.stopRefreshTimer();
     this.authenticated.set(false);
     this.profile.set(null);
+    this.roleState.set([]);
     await this.router.navigateByUrl('/unauthorized');
+  }
+
+  private syncRoles(): void {
+    this.roleState.set(this.authenticated() ? [...(this.keycloak.tokenParsed?.realm_access?.roles ?? [])] : []);
   }
 
   private async provisionCurrentUser(): Promise<void> {

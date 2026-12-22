@@ -23,6 +23,15 @@ L’application frontend utilise Keycloak via `keycloak-js` avec Authorization C
 
 Les tokens sont conservés en mémoire uniquement et injectés par interceptor seulement vers les URLs API de confiance.
 
+Pour déployer le build avec d'autres URLs, configurer le fichier public `auth-config.js` servi avant le code Angular, par exemple pour une passerelle exposée par le même domaine.
+
+```javascript
+globalThis.__SMART_ENTERPRISE_AUTH__ = {
+  authority: 'https://auth.example.com',
+  trustedApiBaseUrls: ['/api'],
+};
+```
+
 Le tableau de bord affiche des données de démonstration. Les entrées de stock et les confirmations de commande modifient cet état en mémoire jusqu’au rechargement de la page. L’assistant répond par règles à partir du même inventaire.
 
 Le dossier `src/app/core/layout/` contient la navigation et le thème. Les pages et leurs composants sont rangés par domaine dans `src/app/features/`. Les éléments d’interface réutilisables se trouvent dans `src/app/shared/`.

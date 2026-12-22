@@ -4,16 +4,25 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${msg("registerTitle")}</title>
-  <link rel="icon" href="${url.resourcesPath}/img/favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/smart-enterprise.svg" />
   <link href="${url.resourcesPath}/css/auth.css" rel="stylesheet" />
   <script defer src="${url.resourcesPath}/js/auth.js"></script>
 </head>
 <body>
 <main class="auth-page">
   <section class="auth-brand" aria-hidden="true">
-    <div>
-      <p class="overline">Smart Enterprise</p>
-      <h1>Create Account</h1>
+    <div class="brand-mark">
+      <img src="${url.resourcesPath}/img/smart-enterprise.svg" alt="" width="42" height="42" />
+      <span>Smart Enterprise<small>Gestion d’entreprise</small></span>
+    </div>
+    <div class="auth-orbit">
+      <span class="auth-orbit-ring orbit-one"></span>
+      <span class="auth-orbit-ring orbit-two"></span>
+      <span class="auth-orbit-ring orbit-three"></span>
+      <span class="auth-orbit-core"><img src="${url.resourcesPath}/img/smart-enterprise.svg" alt="" /></span>
+    </div>
+    <div class="auth-intro">
+      <h2>Join your enterprise workspace.</h2>
       <p>Register securely and verify your email before accessing protected resources.</p>
     </div>
   </section>
@@ -21,7 +30,7 @@
   <section class="auth-card" aria-label="${msg("registerTitle")}">
     <header>
       <p class="overline">${realm.displayName!''}</p>
-      <h2>${msg("doRegister")}</h2>
+      <h1>${msg("doRegister")}</h1>
       <p>All fields are required.</p>
     </header>
 
@@ -80,7 +89,7 @@
     </form>
 
     <p class="footer-link">
-      ${msg("backToLogin")} <a href="${url.loginUrl}">${msg("doLogIn")}</a>
+      <a href="${url.loginUrl}">${kcSanitize(msg("backToLogin"))?no_esc}</a>
     </p>
   </section>
 </main>

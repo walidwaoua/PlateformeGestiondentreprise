@@ -10,7 +10,7 @@ Le dépôt Maven regroupe huit applications Spring Boot. Chaque application poss
 | `service-catalogue` | 8081 | Fiches produit et catégories | Squelette |
 | `service-stock` | 8082 | Quantités en stock par référence | Lecture du stock |
 | `service-commande` | 8083 | Vérification de la disponibilité, puis gestion des commandes | Vérification via OpenFeign |
-| `service-utilisateurs` | 8084 | Profils, rôles et droits métier | Squelette |
+| `service-utilisateurs` | 8084 | Profils associés aux identités Keycloak | API de profil |
 | `service-notification` | 8085 | Notifications et suivi des envois | Squelette |
 
 ## Organisation d’un service métier
@@ -46,29 +46,17 @@ La vérification est en lecture seule. La réservation du stock et la création 
 
 ## Démarrage local sous Windows
 
-À la racine, avec Java 17 ou supérieur et Maven installé.
+Suivre la procédure de [démarrage local avec Keycloak](#démarrage-local-manuel-base-h2-pour-tests), depuis la racine du dépôt avec Java 17 ou supérieur, Maven, Node.js et Docker Desktop. Le Config Server lit le dossier `config-repo/` relatif au répertoire de lancement.
+
+Quand `SERVICE-STOCK` et `SERVICE-COMMANDE` apparaissent dans Eureka sur le port 8761, vérifier les routes publiques. Le parcours métier nécessite un access token Keycloak.
 
 ```powershell
-mvn package
-```
-
-Lancer les commandes suivantes dans des terminaux distincts, depuis la racine. Le Config Server lit le dossier `config-repo/` relatif au répertoire de lancement.
-
-```powershell
-java -jar service-discovery/target/service-discovery-0.0.1-SNAPSHOT.jar
-java -jar config-server/target/config-server-0.0.1-SNAPSHOT.jar
-java -jar service-stock/target/service-stock-0.0.1-SNAPSHOT.jar
-java -jar service-commande/target/service-commande-0.0.1-SNAPSHOT.jar
-java -jar api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar
-```
-
-Quand `SERVICE-STOCK` et `SERVICE-COMMANDE` apparaissent dans Eureka sur le port 8761, appeler la passerelle.
-
-```powershell
-Invoke-RestMethod http://localhost:8080/api/stock/DEMO-001
+Invoke-RestMethod http://localhost:8080/api/stock/public/ping
+Invoke-RestMethod http://localhost:8080/api/commandes/public/ping
 
 $demande = @{ sku = 'DEMO-001'; quantite = 3 } | ConvertTo-Json -Compress
-Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/commandes/verification-stock -ContentType 'application/json' -Body $demande
+# Utiliser le token d'une session Keycloak authentifiée dans $token.
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/commandes/verification-stock -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body $demande
 ```
 
 Le profil local du stock utilise H2 en mémoire et charge deux références de démonstration. Pour utiliser MySQL, lancer le stock avec `SPRING_PROFILES_ACTIVE=mysql` et définir `STOCK_DB_URL`, `STOCK_DB_USER` et `STOCK_DB_PASSWORD`. Flyway applique alors uniquement la migration de schéma. Les URL de découverte et de configuration se règlent via `EUREKA_URL` et `CONFIG_SERVER_URL`.
@@ -87,26 +75,32 @@ Le socle d’authentification est désormais basé sur Keycloak, OAuth 2.0 Autho
 - **Spring Security**: validation JWT (signature/JWKS, issuer, audience, expiration), RBAC (`USER`, `ADMIN`), sécurité stateless, réponses 401/403 JSON.
 - **API Gateway + microservices sensibles**: sécurité appliquée au niveau gateway **et** dans `service-stock`, `service-commande`, `service-utilisateurs`.
 - **Frontend Angular**: intégration Keycloak JS, garde d’authentification, garde par rôle, interceptor Bearer token uniquement vers URLs API de confiance, renouvellement automatique.
-- **Provisioning utilisateur métier**: `service-utilisateurs` stocke les profils métier via le `sub` Keycloak (idempotent, anti-duplication email/username). Les credentials restent dans Keycloak.
+- **Provisioning utilisateur métier**: `service-utilisateurs` utilise le `sub` et les informations signées du JWT. Le courriel doit être vérifié et les données transmises doivent correspondre aux claims. Les credentials restent dans Keycloak.
 
 ### Démarrage local (manuel, base H2 pour tests)
 
-1. Copier `.env.example` vers `.env` et renseigner au minimum `KEYCLOAK_ADMIN` et `KEYCLOAK_ADMIN_PASSWORD`.
-2. Démarrer Keycloak local (mode dev, persistance locale Keycloak):
+1. Ouvrir Docker Desktop. Depuis la racine, créer `.env` si le fichier est absent, puis changer `KEYCLOAK_ADMIN` et `KEYCLOAK_ADMIN_PASSWORD`. Les paramètres SMTP de l'exemple utilisent Mailpit pour les courriels locaux.
    ```powershell
-   docker compose up -d
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   notepad .env
+   ```
+2. Démarrer Keycloak et Mailpit, puis attendre que Keycloak soit prêt.
+   ```powershell
+   docker compose up -d --wait
    ```
 3. Compiler les services:
    ```powershell
-   mvn package
+   mvn clean package
    ```
-4. Lancer les services:
+4. Lancer les services dans des terminaux distincts depuis la racine, dans cet ordre. Attendre que les services précédents soient prêts.
    ```powershell
    java -jar service-discovery/target/service-discovery-0.0.1-SNAPSHOT.jar
    java -jar config-server/target/config-server-0.0.1-SNAPSHOT.jar
    java -jar service-utilisateurs/target/service-utilisateurs-0.0.1-SNAPSHOT.jar
+   java -jar service-catalogue/target/service-catalogue-0.0.1-SNAPSHOT.jar
    java -jar service-stock/target/service-stock-0.0.1-SNAPSHOT.jar
    java -jar service-commande/target/service-commande-0.0.1-SNAPSHOT.jar
+   java -jar service-notification/target/service-notification-0.0.1-SNAPSHOT.jar
    java -jar api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar
    ```
 5. Démarrer le frontend:
@@ -115,11 +109,21 @@ Le socle d’authentification est désormais basé sur Keycloak, OAuth 2.0 Autho
    npm ci
    npm start
    ```
-6. Ouvrir `http://localhost:4200/auth/login`.
+6. Ouvrir `http://localhost:4200/auth/register`, créer un compte, puis ouvrir le message de vérification dans Mailpit à `http://localhost:8025`. Cliquer sur le lien pour valider le courriel et terminer la connexion.
+
+La console d'administration Keycloak est disponible à `http://localhost:9000/admin/`. Utiliser le compte bootstrap du fichier `.env` pour administrer le realm `smart-enterprise` et attribuer le rôle `ADMIN` à un utilisateur autorisé.
+
+Un realm déjà importé dans un volume possède sa propre configuration. Pour conserver ses utilisateurs et appliquer les changements, modifier les paramètres SMTP, les URLs du client `smart-enterprise-spa` et son scope par défaut `basic` depuis la console d'administration. Keycloak ignore l'import au démarrage si le realm existe.
 
 ### Production (PostgreSQL Keycloak)
 
-Un fichier `docker-compose.prod.yml` est fourni pour Keycloak + PostgreSQL persistant. Il faut configurer les variables `KC_DB_*`, `KEYCLOAK_HOSTNAME`, SMTP et TLS avant usage.
+Le fichier `docker-compose.prod.yml` déploie Keycloak avec PostgreSQL. Préparer un fichier `.env.prod` à partir de `.env.example`, avec les secrets, les URLs HTTPS publiques `KEYCLOAK_HOSTNAME` et `APP_BASE_URL`, le serveur SMTP réel et `SMTP_AUTH=true`. Le port HTTP de Keycloak est lié à la boucle locale sur l'hôte. Un reverse proxy HTTPS sur cet hôte termine TLS, transmet les requêtes vers `127.0.0.1:9000` et remplace les en-têtes X-Forwarded.
+
+```powershell
+docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --wait
+```
+
+Configurer les services Java avec `KEYCLOAK_ISSUER_URI` (URL HTTPS publique suivie de `/realms/smart-enterprise`) et `CORS_ALLOWED_ORIGINS` (URL HTTPS du frontend). Dans le frontend déployé, renseigner `auth-config.js` avec l'URL publique Keycloak et les URLs API de confiance. La passerelle doit être accessible derrière le chemin `/api` du frontend ou via une URL HTTPS autorisée.
 
 ### Notes de sécurité
 

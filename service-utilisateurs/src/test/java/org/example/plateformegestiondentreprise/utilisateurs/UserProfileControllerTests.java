@@ -3,14 +3,16 @@ package org.example.plateformegestiondentreprise.utilisateurs;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -30,37 +32,76 @@ class UserProfileControllerTests {
     @Test
     void provisionsProfileForAuthenticatedUser() throws Exception {
         mockMvc.perform(put("/api/utilisateurs/me/provision")
-                        .with(jwt().jwt(jwt -> jwt.claim("sub", "subject-1"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .with(identity("subject-alice", "alice", "alice@example.com", "Alice", true))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alice\",\"email\":\"alice@example.com\",\"firstName\":\"Alice\",\"lastName\":\"Doe\"}"))
+                        .content(payload("alice", "alice@example.com", "Alice")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subjectId").value("subject-alice"))
+                .andExpect(jsonPath("$.email").value("alice@example.com"));
+        mockMvc.perform(put("/api/utilisateurs/me/provision")
+                        .with(identity("subject-alice", "alice", "alice@example.com", "Alice", true))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload("alice", "alice@example.com", "Alice")))
                 .andExpect(status().isOk());
+        mockMvc.perform(get("/api/utilisateurs/me")
+                        .with(identity("subject-alice", "alice", "alice@example.com", "Alice", true)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("alice"));
     }
 
     @Test
     void rejectsDuplicateEmailForDifferentUser() throws Exception {
         mockMvc.perform(put("/api/utilisateurs/me/provision")
-                        .with(jwt().jwt(jwt -> jwt.claim("sub", "subject-1"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .with(identity("subject-alpha", "alpha", "duplicate@example.com", "Alice", true))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alpha\",\"email\":\"duplicate@example.com\",\"firstName\":\"Alice\",\"lastName\":\"Doe\"}"))
+                        .content(payload("alpha", "duplicate@example.com", "Alice")))
                 .andExpect(status().isOk());
 
         mockMvc.perform(put("/api/utilisateurs/me/provision")
-                        .with(jwt().jwt(jwt -> jwt.claim("sub", "subject-2"))
+                        .with(identity("subject-beta", "beta", "duplicate@example.com", "Bob", true))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload("beta", "duplicate@example.com", "Bob")))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void rejectsProfileThatDoesNotMatchSignedIdentity() throws Exception {
+        mockMvc.perform(put("/api/utilisateurs/me/provision")
+                        .with(identity("subject-forged", "actual", "actual@example.com", "Alice", true))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload("actual", "victim@example.com", "Alice")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/utilisateurs/me")
+                        .with(identity("subject-forged", "actual", "actual@example.com", "Alice", true)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void rejectsUnverifiedEmail() throws Exception {
+        mockMvc.perform(put("/api/utilisateurs/me/provision")
+                        .with(identity("subject-unverified", "unverified", "unverified@example.com", "Alice", false))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload("unverified", "unverified@example.com", "Alice")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rejectsMissingSubjectEvenWithUsername() throws Exception {
+        mockMvc.perform(put("/api/utilisateurs/me/provision")
+                        .with(jwt().jwt(builder -> builder.claim("preferred_username", "alice")
+                                        .claims(claims -> claims.remove("sub")))
                                 .authorities(new SimpleGrantedAuthority("ROLE_USER")))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"beta\",\"email\":\"duplicate@example.com\",\"firstName\":\"Bob\",\"lastName\":\"Doe\"}"))
-                .andExpect(status().isConflict());
+                        .content(payload("alice", "alice@example.com", "Alice")))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     void rejectsInvalidEmailFormat() throws Exception {
         mockMvc.perform(put("/api/utilisateurs/me/provision")
-                        .with(jwt().jwt(jwt -> jwt.claim("sub", "subject-1"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .with(identity("subject-invalid", "alpha", "alpha@example.com", "Alice", true))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alpha\",\"email\":\"invalid\",\"firstName\":\"Alice\",\"lastName\":\"Doe\"}"))
+                        .content(payload("alpha", "invalid", "Alice")))
                 .andExpect(status().isBadRequest());
     }
 
@@ -68,7 +109,7 @@ class UserProfileControllerTests {
     void rejectsProvisionWithoutToken() throws Exception {
         mockMvc.perform(put("/api/utilisateurs/me/provision")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"alpha\",\"email\":\"alpha@example.com\",\"firstName\":\"Alice\",\"lastName\":\"Doe\"}"))
+                        .content(payload("alpha", "alpha@example.com", "Alice")))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -77,5 +118,21 @@ class UserProfileControllerTests {
         mockMvc.perform(get("/api/utilisateurs/admin/summary")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
+    }
+
+    private JwtRequestPostProcessor identity(String subject, String username, String email, String firstName, boolean verified) {
+        return jwt().jwt(builder -> builder.subject(subject)
+                        .claim("preferred_username", username)
+                        .claim("email", email)
+                        .claim("given_name", firstName)
+                        .claim("family_name", "Doe")
+                        .claim("email_verified", verified))
+                .authorities(new SimpleGrantedAuthority("ROLE_USER"));
+    }
+
+    private String payload(String username, String email, String firstName) {
+        return """
+                {"username":"%s","email":"%s","firstName":"%s","lastName":"Doe"}
+                """.formatted(username, email, firstName);
     }
 }

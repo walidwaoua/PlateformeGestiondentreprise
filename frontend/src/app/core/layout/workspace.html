@@ -58,22 +58,7 @@
           [attr.aria-pressed]="workspace.dark()" (click)="workspace.toggleTheme()">
           <app-icon [name]="workspace.dark() ? 'sun' : 'moon'" />
         </button>
-        <button type="button" class="icon-button notifications-button" aria-label="Alertes de stock"
-          aria-controls="stock-alerts" [attr.aria-expanded]="alertsOpen()" (click)="alertsOpen.update(value => !value)">
-          <app-icon name="bell" />
-          @if (stock.belowThreshold().length) { <i></i> }
-        </button>
-        @if (alertsOpen()) {
-          <section class="notification-panel" id="stock-alerts" aria-label="Alertes de stock">
-            <h2>Alertes de stock</h2>
-            @for (product of stock.belowThreshold(); track product.sku) {
-              <p>{{ product.name }} <strong>{{ product.quantity }} / {{ product.threshold }}</strong></p>
-            } @empty {
-              <p>Aucun produit sous le seuil.</p>
-            }
-            <a routerLink="/stocks" (click)="alertsOpen.set(false)">Consulter les stocks <app-icon name="arrow" /></a>
-          </section>
-        }
+        <app-stock-alerts [open]="alertsOpen()" (openChange)="alertsOpen.set($event)" />
       </div>
     </header>
     <main id="workspace-content" class="workspace-main">

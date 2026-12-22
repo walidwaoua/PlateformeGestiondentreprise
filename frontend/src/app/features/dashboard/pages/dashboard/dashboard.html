@@ -1,6 +1,6 @@
 <header class="page-heading">
   <div>
-    <div class="title-line"><h1>Tableau de bord</h1><span class="chip">Données de démo</span></div>
+    <div class="title-line"><h1>Tableau de bord</h1><span class="chip demo-badge">Données de démo</span></div>
     <p>Suivez l’inventaire, les mouvements de stock et les commandes.</p>
   </div>
   <div class="actions">
@@ -14,20 +14,31 @@
   <section class="metrics" aria-label="Indicateurs">
     @for (metric of metrics(); track metric.label) {
       <article class="panel metric" [class]="metric.tone">
-        <span class="metric-icon"><app-icon [name]="metric.icon" /></span>
-        <h2>{{ metric.label }}</h2>
-        <strong>{{ metric.value }}</strong>
-        <p>{{ metric.hint }}</p>
+        <div class="metric-heading">
+          <span class="metric-icon"><app-icon [name]="metric.icon" /></span>
+          <h2>{{ metric.label }}</h2>
+        </div>
+        <div class="metric-body">
+          <div><strong>{{ metric.value }}</strong><p>{{ metric.hint }}</p></div>
+          <div class="metric-chart" [attr.title]="metric.seriesLabel" aria-hidden="true">
+            @for (point of metric.series; track $index) {
+              <span [style.--bar-height]="barHeight(point, metric.series) + '%'"></span>
+            }
+          </div>
+        </div>
       </article>
     }
   </section>
   <div class="dashboard-row">
     <app-stock-movements />
-    <app-availability />
+    <app-stock-health />
   </div>
-  <app-inventory #inventory />
-  <div class="dashboard-row">
+  <div class="dashboard-row details-row">
     <app-recent-orders />
     <app-stock-assistant />
+  </div>
+  <div class="dashboard-row details-row">
+    <app-inventory #inventory />
+    <app-availability />
   </div>
 </div>

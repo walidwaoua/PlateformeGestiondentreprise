@@ -4,24 +4,33 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${msg("loginTitle",(realm.displayName!''))}</title>
-  <link rel="icon" href="${url.resourcesPath}/img/favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/smart-enterprise.svg" />
   <link href="${url.resourcesPath}/css/auth.css" rel="stylesheet" />
   <script defer src="${url.resourcesPath}/js/auth.js"></script>
 </head>
 <body>
 <main class="auth-page">
   <section class="auth-brand" aria-hidden="true">
-    <div>
-      <p class="overline">Smart Enterprise</p>
-      <h1>Secure Sign-In</h1>
-      <p>Access your workspace with enterprise-grade identity and protection.</p>
+    <div class="brand-mark">
+      <img src="${url.resourcesPath}/img/smart-enterprise.svg" alt="" width="42" height="42" />
+      <span>Smart Enterprise<small>Gestion d’entreprise</small></span>
+    </div>
+    <div class="auth-orbit">
+      <span class="auth-orbit-ring orbit-one"></span>
+      <span class="auth-orbit-ring orbit-two"></span>
+      <span class="auth-orbit-ring orbit-three"></span>
+      <span class="auth-orbit-core"><img src="${url.resourcesPath}/img/smart-enterprise.svg" alt="" /></span>
+    </div>
+    <div class="auth-intro">
+      <h2>Your enterprise workspace.</h2>
+      <p>Secure access to inventory, orders and business insights.</p>
     </div>
   </section>
 
   <section class="auth-card" aria-label="${msg("loginTitle",(realm.displayName!''))}">
     <header>
       <p class="overline">${realm.displayName!''}</p>
-      <h2>${msg("doLogIn")}</h2>
+      <h1>${msg("doLogIn")}</h1>
       <p>${msg("loginAccountTitle")}</p>
     </header>
 

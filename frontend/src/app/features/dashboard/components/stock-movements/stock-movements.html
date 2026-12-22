@@ -1,24 +1,52 @@
-<section class="panel" aria-label="Mouvements de stock">
+<section class="panel movement-panel" aria-label="Mouvements de stock">
   <div class="panel-heading">
     <div><h2>Mouvements de stock</h2><p>Entrées et sorties des 7 derniers jours</p></div>
     <div class="legend"><span>Entrées</span><span>Sorties</span></div>
+  </div>
+  <div class="chart-summary">
+    <div><span class="summary-label">Entrées</span><strong>{{ totals().incoming }}<small> u.</small></strong></div>
+    <div><span class="summary-label">Sorties</span><strong>{{ totals().outgoing }}<small> u.</small></strong></div>
+    <div class="day-summary" aria-live="polite">
+      <strong>{{ selectedDay().day }}</strong>
+      <span>{{ selectedDay().incoming }} entrée(s) · {{ selectedDay().outgoing }} sortie(s)</span>
+    </div>
   </div>
   <div class="chart" aria-label="Unités par jour" role="group">
     <div class="chart-axis" aria-hidden="true">
       @for (tick of ticks(); track tick) { <span>{{ tick }}</span> }
     </div>
-    <div class="guides" aria-hidden="true"></div>
-    <ul class="days" aria-label="Mouvements journaliers">
-      @for (day of days(); track day.day) {
-        <li [attr.aria-label]="day.day + ' · ' + day.incoming + ' entrées, ' + day.outgoing + ' sorties'"
-            [attr.title]="day.day + ' · ' + day.incoming + ' entrées, ' + day.outgoing + ' sorties'">
-          <div class="bars" aria-hidden="true">
-            <span class="incoming" [style.height.%]="day.incoming / max() * 100"></span>
-            <span class="outgoing" [style.height.%]="day.outgoing / max() * 100"></span>
-          </div>
-          <span class="day" aria-hidden="true">{{ day.day }}</span>
-        </li>
+    <div class="plot">
+      <div class="guides" aria-hidden="true"></div>
+      <svg viewBox="0 0 640 176" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="movement-incoming" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" class="incoming-stop" stop-opacity=".25" />
+            <stop offset="100%" class="incoming-stop" stop-opacity=".01" />
+          </linearGradient>
+          <linearGradient id="movement-outgoing" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" class="outgoing-stop" stop-opacity=".13" />
+            <stop offset="100%" class="outgoing-stop" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path [attr.d]="incomingArea()" fill="url(#movement-incoming)" />
+        <path [attr.d]="outgoingArea()" fill="url(#movement-outgoing)" />
+        <line class="selected-guide" [attr.x1]="incomingPoints()[selected()].x"
+          [attr.x2]="incomingPoints()[selected()].x" y1="0" y2="176" vector-effect="non-scaling-stroke" />
+        <path class="incoming-line" [attr.d]="incomingLine()" vector-effect="non-scaling-stroke" />
+        <path class="outgoing-line" [attr.d]="outgoingLine()" vector-effect="non-scaling-stroke" />
+        <circle class="incoming-point" [attr.cx]="incomingPoints()[selected()].x"
+          [attr.cy]="incomingPoints()[selected()].y" r="4" vector-effect="non-scaling-stroke" />
+        <circle class="outgoing-point" [attr.cx]="outgoingPoints()[selected()].x"
+          [attr.cy]="outgoingPoints()[selected()].y" r="4" vector-effect="non-scaling-stroke" />
+      </svg>
+    </div>
+    <div class="days" aria-label="Sélection du jour">
+      @for (day of days(); track day.day; let index = $index) {
+        <button type="button" [attr.aria-pressed]="selected() === index" (click)="selected.set(index)"
+          [attr.aria-label]="day.day + ' · ' + day.incoming + ' entrées, ' + day.outgoing + ' sorties'">
+          {{ day.day }}
+        </button>
       }
-    </ul>
+    </div>
   </div>
 </section>

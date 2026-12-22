@@ -56,7 +56,7 @@
     "port": "${SMTP_PORT}",
     "from": "${SMTP_FROM}",
     "fromDisplayName": "${SMTP_FROM_DISPLAY_NAME}",
-    "auth": "true",
+    "auth": "${SMTP_AUTH}",
     "user": "${SMTP_USER}",
     "password": "${SMTP_PASSWORD}",
     "starttls": "${SMTP_STARTTLS}",
@@ -75,21 +75,22 @@
       "rootUrl": "${APP_BASE_URL}",
       "baseUrl": "${APP_BASE_URL}",
       "redirectUris": [
-        "http://localhost:4200/auth/callback",
-        "http://localhost:4200/auth/login",
-        "http://localhost:4200/silent-check-sso.html",
-        "http://localhost:4200/"
+        "${APP_BASE_URL}/auth/callback",
+        "${APP_BASE_URL}/auth/login",
+        "${APP_BASE_URL}/silent-check-sso.html",
+        "${APP_BASE_URL}/"
       ],
       "webOrigins": [
-        "http://localhost:4200"
+        "${APP_BASE_URL}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:4200/auth/login",
+        "post.logout.redirect.uris": "${APP_BASE_URL}/auth/login",
         "oauth2.device.authorization.grant.enabled": "false",
         "backchannel.logout.session.required": "true"
       },
       "defaultClientScopes": [
+        "basic",
         "profile",
         "email",
         "roles"

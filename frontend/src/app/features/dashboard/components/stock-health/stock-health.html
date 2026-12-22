@@ -1,0 +1,31 @@
+<section class="panel health-panel" aria-label="Santé du stock">
+  <div class="panel-heading">
+    <div>
+      <h2>Santé du stock</h2>
+      <p>Situation par rapport aux seuils d’alerte</p>
+    </div>
+    <a routerLink="/stocks" class="chart-link" aria-label="Consulter tous les stocks">
+      <app-icon name="arrow" />
+    </a>
+  </div>
+  @let stats = summary();
+  <div class="health-content">
+    <div class="ring" [style.--healthy]="stats.healthyPercent + '%'"
+      [style.--warning-end]="stats.warningEnd + '%'" [class.empty-ring]="!stats.total"
+      role="img" [attr.aria-label]="'Produits au seuil ou au-dessus : ' + stats.healthy + ' sur ' + stats.total">
+      <div class="ring-center">
+        <strong>{{ stats.healthyPercent.toFixed(0) }}<small>%</small></strong>
+        <span>Au seuil ou +</span>
+      </div>
+    </div>
+    <dl class="health-legend">
+      <div><dt><i class="healthy"></i> En stock</dt><dd>{{ stats.healthy }}</dd></div>
+      <div><dt><i class="low"></i> Sous seuil</dt><dd>{{ stats.warning }}</dd></div>
+      <div><dt><i class="critical"></i> Critique</dt><dd>{{ stats.critical }}</dd></div>
+    </dl>
+  </div>
+  <div class="health-footer">
+    <span>{{ stats.warning + stats.critical }} {{ stats.warning + stats.critical === 1 ? 'référence à surveiller' : 'références à surveiller' }}</span>
+    <a routerLink="/stocks">Voir l’inventaire</a>
+  </div>
+</section>

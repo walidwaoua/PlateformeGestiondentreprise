@@ -4,10 +4,11 @@ import { AuthService } from '../auth/auth.service';
 import { StockStore } from '../../features/stock/data-access/stock.store';
 import { Icon, IconName } from '../../shared/ui/icon/icon';
 import { WorkspaceStore } from './workspace.store';
+import { StockAlerts } from './stock-alerts/stock-alerts';
 
 @Component({
   selector: 'app-workspace',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon, StockAlerts],
   templateUrl: './workspace.html',
   styleUrl: './workspace.scss',
   host: { '(document:keydown)': 'onShortcut($event)' },

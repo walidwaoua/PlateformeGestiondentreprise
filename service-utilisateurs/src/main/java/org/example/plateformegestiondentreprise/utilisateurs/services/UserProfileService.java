@@ -26,8 +26,20 @@ public class UserProfileService {
     @Transactional
     public UserProfileResponse provisionCurrentUser(Jwt jwt, UserProfileUpsertRequest request) {
         String subjectId = requiredClaim(jwt, "sub");
-        String normalizedUsername = request.username().trim();
-        String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
+        String normalizedUsername = requiredClaim(jwt, "preferred_username").trim();
+        String normalizedEmail = requiredClaim(jwt, "email").trim().toLowerCase(Locale.ROOT);
+        String firstName = requiredClaim(jwt, "given_name").trim();
+        String lastName = requiredClaim(jwt, "family_name").trim();
+
+        if (!Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Email verification is required");
+        }
+        if (!normalizedUsername.equals(request.username().trim())
+                || !normalizedEmail.equals(request.email().trim().toLowerCase(Locale.ROOT))
+                || !firstName.equals(request.firstName().trim())
+                || !lastName.equals(request.lastName().trim())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Profile does not match the authenticated identity");
+        }
 
         if (repository.existsByUsernameIgnoreCaseAndSubjectIdNot(normalizedUsername, subjectId)) {
             throw new DuplicateProfileException("Username is already used by another account");
@@ -41,13 +53,13 @@ public class UserProfileService {
                         subjectId,
                         normalizedUsername,
                         normalizedEmail,
-                        request.firstName().trim(),
-                        request.lastName().trim()));
+                        firstName,
+                        lastName));
 
         profile.setUsername(normalizedUsername);
         profile.setEmail(normalizedEmail);
-        profile.setFirstName(request.firstName().trim());
-        profile.setLastName(request.lastName().trim());
+        profile.setFirstName(firstName);
+        profile.setLastName(lastName);
 
         return toResponse(repository.save(profile));
     }
@@ -78,12 +90,8 @@ public class UserProfileService {
 
     private String requiredClaim(Jwt jwt, String claimName) {
         String claim = jwt.getClaimAsString(claimName);
-        if ((claim == null || claim.isBlank()) && "sub".equals(claimName)) {
-            // Some local Keycloak tokens omit sub; use a signed username claim for profile provisioning.
-            claim = jwt.getClaimAsString("preferred_username");
-        }
         if (claim == null || claim.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing required subject claim");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing required identity claim: " + claimName);
         }
         return claim;
     }

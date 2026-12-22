@@ -7,7 +7,7 @@ import { AuthService } from './auth.service';
 
 export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
-  const isTrusted = authConfig.trustedApiBaseUrls.some(baseUrl => req.url.startsWith(baseUrl));
+  const isTrusted = authConfig.trustedApiBaseUrls.some(baseUrl => isTrustedApiUrl(req.url, baseUrl));
 
   if (!isTrusted || !auth.isAuthenticated()) {
     return next(req);
@@ -22,3 +22,15 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
     }),
   );
 };
+
+function isTrustedApiUrl(requestUrl: string, baseUrl: string): boolean {
+  try {
+    const request = new URL(requestUrl, window.location.origin);
+    const base = new URL(baseUrl, window.location.origin);
+    const basePath = base.pathname.replace(/\/$/, '');
+    return request.origin === base.origin
+      && (request.pathname === basePath || request.pathname.startsWith(basePath + '/'));
+  } catch {
+    return false;
+  }
+}

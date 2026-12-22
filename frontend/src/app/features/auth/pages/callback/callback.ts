@@ -4,8 +4,14 @@ import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 
 @Component({
-  template: '<section class="auth-status"><p>Finalizing authentication…</p></section>',
-  styles: ['.auth-status { min-height: 100dvh; display: grid; place-items: center; color: var(--muted); }'],
+  template: `
+    <section class="auth-status" data-theme="dark">
+      <div class="auth-status-card" role="status">
+        <span class="loader" aria-hidden="true"></span>
+        <p>Finalizing authentication…</p>
+      </div>
+    </section>
+  `,
 })
 export default class CallbackPage {
   private readonly route = inject(ActivatedRoute);
