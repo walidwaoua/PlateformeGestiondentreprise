@@ -19,11 +19,16 @@
             <td><span class="product"><span class="initials" aria-hidden="true">{{ product.name.slice(0, 2).toUpperCase() }}</span><span><strong>{{ product.name }}</strong><small>{{ product.sku }} · {{ product.category }}</small></span></span></td>
             <td><strong>{{ product.quantity }}</strong></td>
             <td class="muted">{{ product.threshold }}</td>
-            <td><meter [class]="status.tone" min="0" [attr.max]="product.threshold * 2" [value]="product.quantity" [attr.aria-label]="'Niveau de stock de ' + product.name"></meter></td>
+            <td><meter [class]="status.tone" min="0" [attr.max]="product.threshold > 0 ? product.threshold * 2 : product.quantity || 1" [value]="product.quantity" [attr.aria-label]="'Niveau de stock de ' + product.name"></meter></td>
             <td><span class="chip status" [class]="status.tone">{{ status.label }}</span></td>
           </tr>
         } @empty {
-          <tr><td colspan="5" class="empty">Aucun produit ne correspond à la recherche.</td></tr>
+          <tr><td colspan="5" class="empty">
+            @if (stock.data.loading() && !stock.data.snapshot()) { Chargement des produits… }
+            @else if (!stock.data.snapshot()) { Données indisponibles. }
+            @else if (!stock.products().length) { Aucun produit enregistré. }
+            @else { Aucun produit ne correspond à la recherche. }
+          </td></tr>
         }
       </tbody>
     </table>

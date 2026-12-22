@@ -1,22 +1,27 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
 import { StockStore } from '../../features/stock/data-access/stock.store';
 import { Icon, IconName } from '../../shared/ui/icon/icon';
 import { WorkspaceStore } from './workspace.store';
 import { StockAlerts } from './stock-alerts/stock-alerts';
+import { DashboardDataStore } from '../../features/dashboard/data-access/dashboard-data.store';
+import { LoadingScreen } from '../../shared/ui/loading-screen/loading-screen';
 
 @Component({
   selector: 'app-workspace',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon, StockAlerts],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, Icon, StockAlerts, LoadingScreen],
   templateUrl: './workspace.html',
   styleUrl: './workspace.scss',
   host: { '(document:keydown)': 'onShortcut($event)' },
 })
-export class Workspace {
+export class Workspace implements OnInit, OnDestroy {
   protected readonly workspace = inject(WorkspaceStore);
   protected readonly stock = inject(StockStore);
+  protected readonly data = inject(DashboardDataStore);
+  protected readonly initialLoading = computed(() => !this.data.snapshot() && (this.data.loading() || !this.data.error()));
   protected readonly auth = inject(AuthService);
+  protected readonly workspaceBlocked = computed(() => this.auth.loggingOut() || this.initialLoading());
   private readonly router = inject(Router);
   private readonly searchInput = viewChild.required<ElementRef<HTMLInputElement>>('searchInput');
   protected readonly menuOpen = signal(false);
@@ -33,6 +38,14 @@ export class Workspace {
     ] },
   ];
 
+  ngOnInit(): void {
+    this.data.start();
+  }
+
+  ngOnDestroy(): void {
+    this.data.stop();
+  }
+
   protected submitSearch(event: Event) {
     event.preventDefault();
     if (!this.workspace.search().trim()) return;
@@ -48,6 +61,7 @@ export class Workspace {
   }
 
   protected onShortcut(event: KeyboardEvent) {
+    if (this.workspaceBlocked()) return;
     if (event.key === 'Escape') {
       this.menuOpen.set(false);
       this.alertsOpen.set(false);

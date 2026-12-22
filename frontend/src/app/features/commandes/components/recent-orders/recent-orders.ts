@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../../../shared/ui/icon/icon';
-import { OrdersStore } from '../../data-access/orders.store';
+import { OrdersStore, orderStatusLabels } from '../../data-access/orders.store';
 
 @Component({
   selector: 'app-recent-orders',
@@ -18,9 +18,11 @@ import { OrdersStore } from '../../data-access/orders.store';
           <tbody>
             @for (order of orders(); track order.id) {
               <tr>
-                <td class="muted">#{{ order.id }}</td><td><strong>{{ order.customer }}</strong></td><td>{{ order.product }}</td><td>{{ order.quantity }}</td>
-                <td><span class="chip status" [class.success]="order.status === 'Confirmée'" [class.danger]="order.status === 'Bloquée'">{{ order.status }}</span></td>
+                <td class="muted">{{ order.orderNumber }}</td><td><strong>{{ order.customer }}</strong></td><td>{{ order.product }}</td><td>{{ order.quantity }}</td>
+                <td><span class="chip status" [class.success]="order.status === 'CONFIRMED' || order.status === 'DELIVERED'" [class.danger]="order.status === 'CANCELLED' || order.status === 'RETURNED'">{{ statusLabels[order.status] }}</span></td>
               </tr>
+            } @empty {
+              <tr><td colspan="5" class="empty">{{ store.data.snapshot() ? 'Aucune commande enregistrée.' : 'En attente des données.' }}</td></tr>
             }
           </tbody>
         </table>
@@ -30,7 +32,8 @@ import { OrdersStore } from '../../data-access/orders.store';
   styles: [':host { display: block; min-width: 0; }'],
 })
 export class RecentOrders {
-  private readonly store = inject(OrdersStore);
+  protected readonly store = inject(OrdersStore);
+  protected readonly statusLabels = orderStatusLabels;
   readonly compact = input(true);
   protected readonly orders = computed(() => this.compact() ? this.store.orders().slice(0, 4) : this.store.orders());
 }

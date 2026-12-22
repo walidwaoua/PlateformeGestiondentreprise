@@ -11,6 +11,7 @@ import { Icon } from '../../../../shared/ui/icon/icon';
 })
 export class StockHealth {
   private readonly stock = inject(StockStore);
+  protected readonly ready = computed(() => this.stock.data.snapshot() !== null);
   protected readonly summary = computed(() => {
     const products = this.stock.products();
     const healthy = products.filter(product => productStatus(product).tone === 'success').length;

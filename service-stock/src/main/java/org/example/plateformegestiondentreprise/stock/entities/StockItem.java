@@ -48,4 +48,8 @@ public class StockItem {
     public int getQuantity() {
         return quantity;
     }
+
+    public void addQuantity(int amount) {
+        quantity = Math.addExact(quantity, amount);
+    }
 }

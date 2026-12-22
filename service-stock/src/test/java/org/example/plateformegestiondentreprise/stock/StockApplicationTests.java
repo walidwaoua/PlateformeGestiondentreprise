@@ -1,6 +1,8 @@
 package org.example.plateformegestiondentreprise.stock;
 
 import org.example.plateformegestiondentreprise.stock.services.StockService;
+import org.example.plateformegestiondentreprise.stock.services.StockDashboardService;
+import org.example.plateformegestiondentreprise.stock.dtos.StockEntryRequest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +25,9 @@ class StockApplicationTests {
     private StockService stockService;
 
     @Autowired
+    private StockDashboardService dashboardService;
+
+    @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @Test
@@ -41,5 +46,20 @@ class StockApplicationTests {
                 """, "Entrepôt secondaire");
 
         assertThat(stockService.findBySku("demo-001").quantity()).isEqualTo(30);
+    }
+
+    @Test
+    @Transactional
+    void recordsEntryAndReflectsItInDashboard() {
+        long stockId = dashboardService.readDashboard().positions().stream()
+                .filter(position -> position.sku().equals("DEMO-001"))
+                .findFirst().orElseThrow().id();
+        dashboardService.registerEntry(new StockEntryRequest(stockId, 5), "test-user");
+        // Flush the pending update before querying the aggregate using JDBC.
+        stockService.findBySku("DEMO-001");
+        var dashboard = dashboardService.readDashboard();
+        assertThat(dashboard.positions().stream().filter(position -> position.id() == stockId)
+                .findFirst().orElseThrow().quantity()).isEqualTo(30);
+        assertThat(dashboard.movements().get(6).incoming()).isEqualTo(5);
     }
 }

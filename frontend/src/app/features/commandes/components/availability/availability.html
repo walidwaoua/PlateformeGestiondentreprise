@@ -3,28 +3,29 @@
     <div><h2>Vérifier la disponibilité</h2><p>Avant de confirmer une commande</p></div>
     <span class="chip check-icon"><app-icon name="check" /></span>
   </div>
-  <form (submit)="confirm($event)">
+  <form (submit)="verify($event)">
     <label class="field">Produit
-      <select #productInput [value]="sku()" (change)="sku.set(productInput.value); notice.set('')">
+      <select #productInput [value]="sku()" (change)="selectedSku.set(productInput.value); resetNotice()" [disabled]="pending()">
         @for (item of stock.products(); track item.sku) { <option [value]="item.sku">{{ item.name }} · {{ item.sku }}</option> }
+        @empty { <option value="">Aucun produit enregistré</option> }
       </select>
     </label>
     <div class="quantity-row">
       <label class="field">Quantité demandée
-        <input #units type="number" min="1" step="1" required [value]="quantity()" (input)="quantity.set(units.valueAsNumber); notice.set('')">
+        <input #units type="number" min="1" max="2147483647" step="1" required [value]="quantity()" (input)="quantity.set(units.valueAsNumber); resetNotice()" [disabled]="pending()">
       </label>
       <div class="availability"><span>Disponible</span><strong>{{ product()?.quantity ?? 0 }} <small>u.</small></strong></div>
     </div>
-    <button class="button primary" type="submit" [disabled]="!canConfirm()">Confirmer la commande <app-icon name="arrow" /></button>
-    <p class="result" [class.insufficient]="!canConfirm() && !notice()" aria-live="polite">
+    <button class="button primary" type="submit" [disabled]="!canVerify()">{{ pending() ? 'Vérification…' : 'Vérifier la disponibilité' }} <app-icon name="arrow" /></button>
+    <p class="result" [class.insufficient]="resultAvailable() === false" aria-live="polite">
       @if (notice()) {
         {{ notice() }}
       } @else if (!validQuantity()) {
         Saisissez une quantité entière positive.
-      } @else if (canConfirm()) {
-        <app-icon name="check" /> Stock suffisant pour cette quantité.
+      } @else if (!product()?.positions?.length) {
+        Aucune position de stock enregistrée pour ce produit.
       } @else {
-        <app-icon name="warning" /> Il manque {{ quantity() - (product()?.quantity ?? 0) }} unités.
+        Vérifiez le stock disponible auprès du service Stock.
       }
     </p>
   </form>

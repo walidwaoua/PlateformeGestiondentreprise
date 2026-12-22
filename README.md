@@ -121,6 +121,20 @@ Les services Java lancés depuis la racine lisent également le fichier `.env` p
 
 Le dossier [frontend/](frontend/) contient une application Angular avec sa propre configuration npm. Depuis la racine, lancer `cd frontend`, puis `npm ci` et `npm start`. Le serveur de développement écoute sur le port 4200 et transmet les requêtes `/api/**` à la passerelle sur le port 8080.
 
+### Tableau de bord synchronisé
+
+Le frontend charge `GET /api/analytics/dashboard` via la Gateway et actualise les données toutes les 30 secondes lorsque l'espace de travail est affiché. Le service Analytics agrège les informations métier via OpenFeign en relayant le jeton Keycloak.
+
+| API | Source PostgreSQL |
+| --- | --- |
+| `GET /api/catalogue/products` | Catalogue : produits, catégories et statut |
+| `GET /api/stock/dashboard` | Stock : quantités disponibles par entrepôt, seuils et mouvements sur sept jours (UTC) |
+| `GET /api/commandes` | Commandes : clients, articles et statuts |
+| `POST /api/stock/entries` | Entrée sur une position de stock existante, quantité et mouvement enregistrés dans une seule transaction |
+| `POST /api/commandes/verification-stock` | Disponibilité actuelle vérifiée via OpenFeign |
+
+Le tableau affiche les données présentes dans les bases, y compris les états vides. Actualiser permet de récupérer les modifications faites dans les bases ou les API. Pour l'entrée de stock, le produit doit déjà disposer d'une position dans un entrepôt. La confirmation et la réservation de commande demeurent des cas d'usage métier à implémenter ; le formulaire actuel vérifie la disponibilité réellement sans créer de commande fictive.
+
 ## Authentification et autorisation (Keycloak + OAuth2/OIDC)
 
 Le socle d’authentification est désormais basé sur Keycloak, OAuth 2.0 Authorization Code + PKCE (S256), et des API Spring Boot protégées en Resource Server JWT.

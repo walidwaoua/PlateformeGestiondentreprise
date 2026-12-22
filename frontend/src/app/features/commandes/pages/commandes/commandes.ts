@@ -5,7 +5,7 @@ import { RecentOrders } from '../../components/recent-orders/recent-orders';
 @Component({
   imports: [Availability, RecentOrders],
   template: `
-    <header class="page-heading"><div><h1>Commandes</h1><p>Vérifiez les quantités et retrouvez les commandes de démonstration.</p></div></header>
+    <header class="page-heading"><div><h1>Commandes</h1><p>Vérifiez les quantités et retrouvez les commandes enregistrées.</p></div></header>
     <div class="order-layout"><app-recent-orders [compact]="false" /><app-availability /></div>
   `,
   styles: [`

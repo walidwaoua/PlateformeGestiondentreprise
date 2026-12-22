@@ -20,7 +20,7 @@ export class Inventory {
     const query = this.normalize(this.workspace.search().trim());
     return this.stock.products().filter(product => {
       const matches = this.normalize(product.name + ' ' + product.sku + ' ' + product.category).includes(query);
-      const belowThreshold = product.quantity < product.threshold;
+      const belowThreshold = productStatus(product).tone !== 'success';
       return matches && (this.filter() === 'all' || (this.filter() === 'low' ? belowThreshold : !belowThreshold));
     });
   });
@@ -30,9 +30,14 @@ export class Inventory {
   }
 
   exportCsv() {
+    const escape = (value: string | number) => {
+      const text = String(value);
+      const safe = /^[=+@\-]/.test(text) ? "'" + text : text;
+      return '"' + safe.replaceAll('"', '""') + '"';
+    };
     const rows = this.products().map(product => [
       product.sku, product.name, product.category, product.quantity, product.threshold,
-    ].join(';'));
+    ].map(escape).join(';'));
     const file = new Blob(['\uFEFF' + ['Référence;Produit;Catégorie;Stock;Seuil', ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(file);
     const download = document.createElement('a');

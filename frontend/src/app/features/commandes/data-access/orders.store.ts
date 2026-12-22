@@ -1,39 +1,38 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
-import { StockStore } from '../../stock/data-access/stock.store';
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { authConfig } from '../../../core/auth/auth.config';
+import { DashboardDataStore, OrderStatus } from '../../dashboard/data-access/dashboard-data.store';
 
-export type OrderStatus = 'En attente' | 'Confirmée' | 'Bloquée';
-
-interface Order {
-  id: number;
-  customer: string;
-  product: string;
-  quantity: number;
-  status: OrderStatus;
+export interface StockVerification {
+  sku: string;
+  quantiteDemandee: number;
+  quantiteEnStock: number;
+  disponible: boolean;
 }
+
+export const orderStatusLabels: Record<OrderStatus, string> = {
+  PENDING: 'En attente',
+  STOCK_RESERVED: 'Stock réservé',
+  CONFIRMED: 'Confirmée',
+  PROCESSING: 'En préparation',
+  SHIPPED: 'Expédiée',
+  DELIVERED: 'Livrée',
+  CANCELLED: 'Annulée',
+  RETURNED: 'Retournée',
+};
 
 @Injectable({ providedIn: 'root' })
 export class OrdersStore {
-  private readonly stock = inject(StockStore);
-  private readonly data = signal<readonly Order[]>([
-    { id: 1042, customer: 'Atlas SARL', product: 'Écran 27 pouces', quantity: 4, status: 'En attente' },
-    { id: 1041, customer: 'Nova Tech', product: 'Clavier mécanique', quantity: 10, status: 'Confirmée' },
-    { id: 1040, customer: 'Média Plus', product: 'Casque audio', quantity: 6, status: 'Bloquée' },
-    { id: 1039, customer: 'Atlas SARL', product: 'Dock USB-C', quantity: 12, status: 'Confirmée' },
-  ]);
-  readonly orders = this.data.asReadonly();
-  readonly pending = computed(() => this.orders().filter(order => order.status === 'En attente').length);
+  private readonly http = inject(HttpClient);
+  readonly data = inject(DashboardDataStore);
+  readonly orders = computed(() => this.data.snapshot()?.orders ?? []);
+  readonly pending = computed(() => this.orders().filter(order =>
+    order.status === 'PENDING' || order.status === 'STOCK_RESERVED').length);
 
-  confirm(sku: string, quantity: number): number | null {
-    const product = this.stock.products().find(p => p.sku === sku);
-    if (!product || !Number.isSafeInteger(quantity) || quantity < 1 || !this.stock.adjust(sku, -quantity)) {
-      return null;
-    }
-
-    const id = this.orders()[0].id + 1;
-    this.data.update(orders => [
-      { id, customer: 'Commande interne', product: product.name, quantity, status: 'Confirmée' },
-      ...orders,
-    ]);
-    return id;
+  verifyAvailability(sku: string, quantity: number): Promise<StockVerification> {
+    return firstValueFrom(this.http.post<StockVerification>(
+      `${authConfig.trustedApiBaseUrls[0]}/commandes/verification-stock`, { sku, quantite: quantity },
+    ));
   }
 }

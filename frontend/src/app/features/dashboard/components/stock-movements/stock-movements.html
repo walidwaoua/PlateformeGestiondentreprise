@@ -4,11 +4,12 @@
     <div class="legend"><span>Entrées</span><span>Sorties</span></div>
   </div>
   <div class="chart-summary">
-    <div><span class="summary-label">Entrées</span><strong>{{ totals().incoming }}<small> u.</small></strong></div>
-    <div><span class="summary-label">Sorties</span><strong>{{ totals().outgoing }}<small> u.</small></strong></div>
+    <div><span class="summary-label">Entrées</span><strong>{{ ready() ? totals().incoming : '—' }}<small> u.</small></strong></div>
+    <div><span class="summary-label">Sorties</span><strong>{{ ready() ? totals().outgoing : '—' }}<small> u.</small></strong></div>
     <div class="day-summary" aria-live="polite">
       <strong>{{ selectedDay().day }}</strong>
-      <span>{{ selectedDay().incoming }} entrée(s) · {{ selectedDay().outgoing }} sortie(s)</span>
+      @if (ready()) { <span>{{ selectedDay().incoming }} entrée(s) · {{ selectedDay().outgoing }} sortie(s)</span> }
+      @else { <span>En attente des données</span> }
     </div>
   </div>
   <div class="chart" aria-label="Unités par jour" role="group">
@@ -41,7 +42,7 @@
       </svg>
     </div>
     <div class="days" aria-label="Sélection du jour">
-      @for (day of days(); track day.day; let index = $index) {
+      @for (day of days(); track day.date; let index = $index) {
         <button type="button" [attr.aria-pressed]="selected() === index" (click)="selected.set(index)"
           [attr.aria-label]="day.day + ' · ' + day.incoming + ' entrées, ' + day.outgoing + ' sorties'">
           {{ day.day }}

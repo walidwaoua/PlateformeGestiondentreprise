@@ -1,8 +1,11 @@
 package org.example.plateformegestiondentreprise.commande.restcontrollers;
 
+import java.util.List;
+import org.example.plateformegestiondentreprise.commande.dtos.OrderSummaryResponse;
 import org.example.plateformegestiondentreprise.commande.dtos.VerificationCommandeRequest;
 import org.example.plateformegestiondentreprise.commande.dtos.VerificationCommandeResponse;
 import org.example.plateformegestiondentreprise.commande.services.CommandeService;
+import org.example.plateformegestiondentreprise.commande.services.OrderQueryService;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,9 +19,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class CommandeController {
 
     private final CommandeService commandeService;
+    private final OrderQueryService orderQueryService;
 
-    public CommandeController(CommandeService commandeService) {
+    public CommandeController(CommandeService commandeService, OrderQueryService orderQueryService) {
         this.commandeService = commandeService;
+        this.orderQueryService = orderQueryService;
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public List<OrderSummaryResponse> findOrders() {
+        return orderQueryService.findOrders();
     }
 
     @GetMapping("/public/ping")

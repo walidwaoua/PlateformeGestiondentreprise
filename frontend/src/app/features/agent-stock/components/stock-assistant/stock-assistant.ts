@@ -1,5 +1,5 @@
 import { afterNextRender, Component, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
-import { StockStore } from '../../../stock/data-access/stock.store';
+import { productStatus, StockStore } from '../../../stock/data-access/stock.store';
 import { Icon } from '../../../../shared/ui/icon/icon';
 
 @Component({
@@ -34,8 +34,12 @@ export class StockAssistant {
   }
 
   private answer(question: string) {
+    if (!this.stock.data.snapshot() || this.stock.data.error()) {
+      return 'Les données de stock doivent être actualisées avant de pouvoir analyser les alertes.';
+    }
+    if (!this.stock.products().length) return 'Aucun produit n’est encore enregistré dans l’inventaire.';
     if (/rupture|imminent/i.test(question)) {
-      const critical = this.stock.belowThreshold().filter(product => product.quantity < product.threshold / 2);
+      const critical = this.stock.belowThreshold().filter(product => productStatus(product).tone === 'danger');
       return critical.length
         ? 'Risques de rupture · ' + critical.map(p => p.name + ' (' + p.quantity + ' unités)').join(', ') + '.'
         : 'Aucun produit en stock critique.';

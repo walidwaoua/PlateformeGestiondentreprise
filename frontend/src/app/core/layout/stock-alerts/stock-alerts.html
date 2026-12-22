@@ -9,7 +9,7 @@
     @for (product of stock.belowThreshold(); track product.sku) {
       <p>{{ product.name }} <strong>{{ product.quantity }} / {{ product.threshold }}</strong></p>
     } @empty {
-      <p>Aucun produit sous le seuil.</p>
+      <p>{{ stock.data.snapshot() ? 'Aucun produit sous le seuil.' : 'En attente des données.' }}</p>
     }
     <a routerLink="/stocks" (click)="open.set(false)">Consulter les stocks <app-icon name="arrow" /></a>
   </section>

@@ -14,7 +14,7 @@
       [style.--warning-end]="stats.warningEnd + '%'" [class.empty-ring]="!stats.total"
       role="img" [attr.aria-label]="'Produits au seuil ou au-dessus : ' + stats.healthy + ' sur ' + stats.total">
       <div class="ring-center">
-        <strong>{{ stats.healthyPercent.toFixed(0) }}<small>%</small></strong>
+        <strong>{{ stats.total ? stats.healthyPercent.toFixed(0) : '—' }}@if (stats.total) {<small>%</small>}</strong>
         <span>Au seuil ou +</span>
       </div>
     </div>
@@ -25,7 +25,7 @@
     </dl>
   </div>
   <div class="health-footer">
-    <span>{{ stats.warning + stats.critical }} {{ stats.warning + stats.critical === 1 ? 'référence à surveiller' : 'références à surveiller' }}</span>
+    <span>@if (!ready()) { En attente des données } @else { {{ stats.warning + stats.critical }} {{ stats.warning + stats.critical === 1 ? 'référence à surveiller' : 'références à surveiller' }} }</span>
     <a routerLink="/stocks">Voir l’inventaire</a>
   </div>
 </section>

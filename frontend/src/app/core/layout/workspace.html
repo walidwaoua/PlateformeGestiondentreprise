@@ -1,4 +1,11 @@
-<div class="workspace" [attr.data-theme]="workspace.dark() ? 'dark' : 'light'">
+@if (auth.loggingOut()) {
+  <app-loading-screen title="Déconnexion en cours…" description="Fermeture de votre session sécurisée…" />
+} @else if (initialLoading()) {
+  <app-loading-screen title="Préparation du tableau de bord" description="Chargement des produits, du stock et des commandes…" />
+}
+<div class="workspace" [attr.data-theme]="workspace.dark() ? 'dark' : 'light'"
+  [class.workspace-awaiting]="workspaceBlocked()" [class.workspace-revealed]="!workspaceBlocked()"
+  [attr.inert]="workspaceBlocked() ? '' : null" [attr.aria-hidden]="workspaceBlocked() ? 'true' : null">
   <a class="skip-link" href="#workspace-content">Aller au contenu</a>
   @if (menuOpen()) {
     <button class="scrim" type="button" aria-label="Fermer le menu" (click)="menuOpen.set(false)"></button>
@@ -62,6 +69,13 @@
       </div>
     </header>
     <main id="workspace-content" class="workspace-main">
+      @if (data.error()) {
+        <div class="data-notice" role="alert">
+          <app-icon name="warning" />
+          <span>{{ data.snapshot() ? 'Les dernières données affichées peuvent être obsolètes. ' : '' }}{{ data.error() }}</span>
+          <button class="button" type="button" (click)="data.refresh()" [disabled]="data.loading()">Réessayer</button>
+        </div>
+      }
       <router-outlet />
     </main>
   </div>

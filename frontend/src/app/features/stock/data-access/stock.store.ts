@@ -1,48 +1,31 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { authConfig } from '../../../core/auth/auth.config';
+import { DashboardDataStore, DashboardProduct } from '../../dashboard/data-access/dashboard-data.store';
 
-export interface Product {
-  sku: string;
-  name: string;
-  category: string;
-  quantity: number;
-  threshold: number;
-}
-
-const initialProducts: readonly Product[] = [
-  { sku: 'PRD-001', name: 'Clavier mécanique', category: 'Périphériques', quantity: 42, threshold: 20 },
-  { sku: 'PRD-002', name: 'Souris sans fil', category: 'Périphériques', quantity: 8, threshold: 25 },
-  { sku: 'PRD-003', name: 'Écran 27 pouces', category: 'Écrans', quantity: 15, threshold: 10 },
-  { sku: 'PRD-004', name: 'Casque audio', category: 'Audio', quantity: 3, threshold: 12 },
-  { sku: 'PRD-005', name: 'Dock USB-C', category: 'Connectique', quantity: 60, threshold: 15 },
-  { sku: 'PRD-006', name: 'Webcam HD', category: 'Vidéo', quantity: 11, threshold: 15 },
-];
+export type Product = DashboardProduct;
 
 export function productStatus(product: Product) {
-  if (product.quantity < product.threshold / 2) return { label: 'Critique', tone: 'danger' };
+  if (product.quantity === 0 || product.quantity < product.threshold / 2) return { label: 'Critique', tone: 'danger' };
   if (product.quantity < product.threshold) return { label: 'Sous seuil', tone: 'warning' };
   return { label: 'En stock', tone: 'success' };
 }
 
 @Injectable({ providedIn: 'root' })
 export class StockStore {
-  private readonly inventory = signal(initialProducts);
-  private readonly movements = signal({ entries: 0, exits: 0 });
-  readonly products = this.inventory.asReadonly();
-  readonly today = this.movements.asReadonly();
-  readonly belowThreshold = computed(() => this.products().filter(p => p.quantity < p.threshold));
-  readonly total = computed(() => this.products().reduce((sum, p) => sum + p.quantity, 0));
+  private readonly http = inject(HttpClient);
+  readonly data = inject(DashboardDataStore);
+  readonly products = computed(() => this.data.snapshot()?.products ?? []);
+  readonly movements = computed(() => this.data.snapshot()?.movements ?? []);
+  readonly belowThreshold = computed(() => this.products().filter(product => productStatus(product).tone !== 'success'));
+  readonly total = computed(() => this.products().reduce((sum, product) => sum + product.quantity, 0));
 
-  adjust(sku: string, change: number): boolean {
-    const product = this.inventory().find(p => p.sku === sku);
-    if (!product || !Number.isSafeInteger(change) || change === 0) return false;
-    const quantity = product.quantity + change;
-    if (!Number.isSafeInteger(quantity) || quantity < 0) return false;
-
-    this.inventory.update(products => products.map(p => p.sku === sku ? { ...p, quantity } : p));
-    this.movements.update(({ entries, exits }) => ({
-      entries: entries + Math.max(change, 0),
-      exits: exits + Math.max(-change, 0),
-    }));
-    return true;
+  async registerEntry(stockId: number, quantity: number): Promise<void> {
+    if (!Number.isSafeInteger(stockId) || stockId < 1 || !Number.isSafeInteger(quantity) || quantity < 1) {
+      throw new Error('Vérifiez le stock et la quantité.');
+    }
+    await firstValueFrom(this.http.post<void>(`${authConfig.trustedApiBaseUrls[0]}/stock/entries`, { stockId, quantity }));
+    await this.data.refresh();
   }
 }

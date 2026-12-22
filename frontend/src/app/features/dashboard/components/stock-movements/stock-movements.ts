@@ -17,15 +17,17 @@ export class StockMovements {
   private readonly chartHeight = 176;
   protected readonly selected = signal(6);
   protected readonly days = computed(() => {
-    const { entries, exits } = this.stock.today();
-    return [
-      { day: 'Lun', incoming: 24, outgoing: 14 }, { day: 'Mar', incoming: 18, outgoing: 22 },
-      { day: 'Mer', incoming: 32, outgoing: 18 }, { day: 'Jeu', incoming: 12, outgoing: 20 },
-      { day: 'Ven', incoming: 28, outgoing: 16 }, { day: 'Sam', incoming: 40, outgoing: 26 },
-      { day: 'Dim', incoming: 22 + entries, outgoing: 30 + exits },
-    ];
+    const observed = this.stock.movements();
+    const days = observed.length === 7 ? observed : Array.from({ length: 7 }, (_, index) => {
+      const date = new Date();
+      date.setUTCDate(date.getUTCDate() - 6 + index);
+      return { date: date.toISOString().slice(0, 10), incoming: 0, outgoing: 0 };
+    });
+    const label = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: 'UTC' });
+    return days.map(day => ({ ...day, day: label.format(new Date(day.date + 'T00:00:00Z')) }));
   });
-  protected readonly max = computed(() => Math.ceil(Math.max(40, ...this.days().flatMap(day => [day.incoming, day.outgoing])) / 4) * 4);
+  protected readonly ready = computed(() => this.stock.data.snapshot() !== null);
+  protected readonly max = computed(() => Math.ceil(Math.max(4, ...this.days().flatMap(day => [day.incoming, day.outgoing])) / 4) * 4);
   protected readonly ticks = computed(() => [this.max(), this.max() * .75, this.max() * .5, this.max() * .25, 0]);
 
   protected readonly totals = computed(() => this.days().reduce((total, day) => ({

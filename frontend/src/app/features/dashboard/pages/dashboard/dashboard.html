@@ -1,9 +1,13 @@
 <header class="page-heading">
   <div>
-    <div class="title-line"><h1>Tableau de bord</h1><span class="chip demo-badge">Données de démo</span></div>
+    <div class="title-line"><h1>Tableau de bord</h1><span class="chip demo-badge" role="status">
+      @if (data.loading()) { Actualisation… } @else if (data.error()) { Synchronisation indisponible } @else if (data.snapshot()) { Synchronisé à {{ data.snapshot()?.generatedAt | date:'HH:mm:ss' }} }
+      @else { En attente des données }
+    </span></div>
     <p>Suivez l’inventaire, les mouvements de stock et les commandes.</p>
   </div>
   <div class="actions">
+    <button type="button" class="button" (click)="data.refresh()" [disabled]="data.loading()">Actualiser</button>
     <button type="button" class="button" (click)="inventory.exportCsv()"><app-icon name="download" /> Exporter</button>
     <button type="button" class="button primary" (click)="entry.open()"><app-icon name="plus" /> Entrée de stock</button>
   </div>
@@ -19,7 +23,7 @@
           <h2>{{ metric.label }}</h2>
         </div>
         <div class="metric-body">
-          <div><strong>{{ metric.value }}</strong><p>{{ metric.hint }}</p></div>
+          <div><strong>{{ data.snapshot() ? metric.value : '—' }}</strong><p>{{ data.snapshot() ? metric.hint : 'En attente des données' }}</p></div>
           <div class="metric-chart" [attr.title]="metric.seriesLabel" aria-hidden="true">
             @for (point of metric.series; track $index) {
               <span [style.--bar-height]="barHeight(point, metric.series) + '%'"></span>

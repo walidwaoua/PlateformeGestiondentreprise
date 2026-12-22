@@ -16,6 +16,7 @@ interface ProvisionPayload {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly returnUrlKey = 'smart-enterprise.auth.returnUrl';
+  private readonly logoutLoadingKey = 'smart-enterprise.auth.loggingOut';
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
   private readonly keycloak = new Keycloak({
@@ -24,6 +25,7 @@ export class AuthService {
     clientId: authConfig.clientId,
   });
   private readonly authenticated = signal(false);
+  private readonly loggingOutState = signal(false);
   private readonly roleState = signal<readonly string[]>([]);
   private readonly profile = signal<KeycloakProfile | null>(null);
   private readonly unavailableMessage = signal<string | null>(null);
@@ -31,6 +33,7 @@ export class AuthService {
   private initialized = false;
 
   readonly isAuthenticated = this.authenticated.asReadonly();
+  readonly loggingOut = this.loggingOutState.asReadonly();
   readonly unavailable = this.unavailableMessage.asReadonly();
   readonly userProfile = this.profile.asReadonly();
   readonly username = computed(() => this.profile()?.username ?? this.profile()?.email ?? '');
@@ -74,6 +77,8 @@ export class AuthService {
       this.unavailableMessage.set('Keycloak is unavailable. Start the Keycloak container, then refresh this page.');
       console.error('Keycloak initialization failed.', error);
       return;
+    } finally {
+      sessionStorage.removeItem(this.logoutLoadingKey);
     }
 
     this.authenticated.set(authenticated);
@@ -103,11 +108,20 @@ export class AuthService {
   }
 
   async logout(): Promise<void> {
+    if (this.loggingOut()) return;
+    sessionStorage.setItem(this.logoutLoadingKey, 'true');
+    this.loggingOutState.set(true);
     this.stopRefreshTimer();
     this.profile.set(null);
     this.authenticated.set(false);
     this.roleState.set([]);
-    await this.keycloak.logout({ redirectUri: `${window.location.origin}/auth/login` });
+    try {
+      await this.keycloak.logout({ redirectUri: `${window.location.origin}/auth/login` });
+    } catch (error) {
+      sessionStorage.removeItem(this.logoutLoadingKey);
+      this.loggingOutState.set(false);
+      throw error;
+    }
   }
 
   async ensureActiveToken(): Promise<string | null> {

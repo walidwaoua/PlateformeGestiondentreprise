@@ -6,9 +6,32 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/svg+xml" href="smart-enterprise.svg">
+  <style>
+    body { margin: 0; }
+    app-root > .app-loading-screen { position: fixed; inset: 0; display: grid; place-items: center; background-color: #090d1c; color: #f3f4ff; font-family: 'Segoe UI', system-ui, sans-serif; text-align: center; }
+  </style>
   <script src="auth-config.js"></script>
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <section class="app-loading-screen" role="status" aria-live="polite" aria-busy="true">
+      <div class="loading-panel">
+        <div class="loading-orbit" aria-hidden="true">
+          <span class="loading-ring outer-ring"></span><span class="loading-ring inner-ring"></span>
+          <div class="loading-brand"><img src="smart-enterprise.svg" alt="" width="62" height="62"></div>
+        </div>
+        <span class="loading-brand-name">Smart Enterprise</span>
+        <h2 id="startup-loading-title">Préparation de votre espace</h2>
+        <p id="startup-loading-description">Initialisation de la plateforme…</p>
+        <div class="loading-track" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+  </app-root>
+  <script>
+    if (sessionStorage.getItem('smart-enterprise.auth.loggingOut') === 'true') {
+      document.getElementById('startup-loading-title').textContent = 'Déconnexion en cours…';
+      document.getElementById('startup-loading-description').textContent = 'Fermeture de votre session sécurisée…';
+    }
+  </script>
 </body>
 </html>

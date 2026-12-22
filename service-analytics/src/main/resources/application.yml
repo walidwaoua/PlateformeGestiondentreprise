@@ -24,3 +24,6 @@ app:
   security:
     audience: ${KEYCLOAK_API_AUDIENCE:smart-enterprise-api}
     cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+spring.cloud.openfeign.client.config.default:
+  connect-timeout: 2000
+  read-timeout: 6000
