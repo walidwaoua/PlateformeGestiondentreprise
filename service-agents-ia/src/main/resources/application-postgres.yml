@@ -1,0 +1,7 @@
+spring:
+  config:
+    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
+  datasource:
+    url: ${AGENTS_IA_DB_URL:jdbc:postgresql://localhost:5440/agents_ia}
+    username: ${AGENTS_IA_DB_USER}
+    password: ${AGENTS_IA_DB_PASSWORD}

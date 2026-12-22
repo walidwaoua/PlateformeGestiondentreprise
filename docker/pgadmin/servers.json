@@ -26,6 +26,69 @@
       "MaintenanceDB": "keycloak",
       "Username": "keycloak",
       "SSLMode": "prefer"
+    },
+    "4": {
+      "Name": "Catalogue",
+      "Group": "Smart Enterprise",
+      "Host": "catalogue-db",
+      "Port": 5432,
+      "MaintenanceDB": "catalogue",
+      "Username": "catalogue",
+      "SSLMode": "prefer"
+    },
+    "5": {
+      "Name": "Commande",
+      "Group": "Smart Enterprise",
+      "Host": "commande-db",
+      "Port": 5432,
+      "MaintenanceDB": "commande",
+      "Username": "commande",
+      "SSLMode": "prefer"
+    },
+    "6": {
+      "Name": "Notification",
+      "Group": "Smart Enterprise",
+      "Host": "notification-db",
+      "Port": 5432,
+      "MaintenanceDB": "notification",
+      "Username": "notification",
+      "SSLMode": "prefer"
+    },
+    "7": {
+      "Name": "Fournisseurs",
+      "Group": "Smart Enterprise",
+      "Host": "fournisseurs-db",
+      "Port": 5432,
+      "MaintenanceDB": "fournisseurs",
+      "Username": "fournisseurs",
+      "SSLMode": "prefer"
+    },
+    "8": {
+      "Name": "Finance",
+      "Group": "Smart Enterprise",
+      "Host": "finance-db",
+      "Port": 5432,
+      "MaintenanceDB": "finance",
+      "Username": "finance",
+      "SSLMode": "prefer"
+    },
+    "9": {
+      "Name": "Analytics",
+      "Group": "Smart Enterprise",
+      "Host": "analytics-db",
+      "Port": 5432,
+      "MaintenanceDB": "analytics",
+      "Username": "analytics",
+      "SSLMode": "prefer"
+    },
+    "10": {
+      "Name": "Agents IA",
+      "Group": "Smart Enterprise",
+      "Host": "agents-ia-db",
+      "Port": 5432,
+      "MaintenanceDB": "agents_ia",
+      "Username": "agents_ia",
+      "SSLMode": "prefer"
     }
   }
 }

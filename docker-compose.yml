@@ -1,4 +1,130 @@
 services:
+  catalogue-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: catalogue
+      POSTGRES_USER: ${CATALOGUE_DB_USER}
+      POSTGRES_PASSWORD: ${CATALOGUE_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - catalogue-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - security-net
+
+  commande-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: commande
+      POSTGRES_USER: ${COMMANDE_DB_USER}
+      POSTGRES_PASSWORD: ${COMMANDE_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - commande-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - security-net
+
+  notification-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: notification
+      POSTGRES_USER: ${NOTIFICATION_DB_USER}
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5436:5432"
+    volumes:
+      - notification-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - security-net
+
+  fournisseurs-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: fournisseurs
+      POSTGRES_USER: ${FOURNISSEURS_DB_USER}
+      POSTGRES_PASSWORD: ${FOURNISSEURS_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5437:5432"
+    volumes:
+      - fournisseurs-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - security-net
+
+  finance-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: finance
+      POSTGRES_USER: ${FINANCE_DB_USER}
+      POSTGRES_PASSWORD: ${FINANCE_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5438:5432"
+    volumes:
+      - finance-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - security-net
+
+  analytics-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: analytics
+      POSTGRES_USER: ${ANALYTICS_DB_USER}
+      POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5439:5432"
+    volumes:
+      - analytics-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - security-net
+
+  agents-ia-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: agents_ia
+      POSTGRES_USER: ${AGENTS_IA_DB_USER}
+      POSTGRES_PASSWORD: ${AGENTS_IA_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      - agents-ia-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - security-net
+
   utilisateurs-db:
     image: postgres:16
     environment:
@@ -123,6 +249,13 @@ networks:
     driver: bridge
 
 volumes:
+  catalogue-postgres-data:
+  commande-postgres-data:
+  notification-postgres-data:
+  fournisseurs-postgres-data:
+  finance-postgres-data:
+  analytics-postgres-data:
+  agents-ia-postgres-data:
   utilisateurs-postgres-data:
   stock-postgres-data:
   keycloak-local-postgres-data:

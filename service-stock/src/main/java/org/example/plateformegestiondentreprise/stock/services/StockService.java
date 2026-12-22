@@ -22,8 +22,9 @@ public class StockService {
 
     @Transactional(readOnly = true)
     public StockResponse findBySku(String sku) {
-        return repository.findById(sku.toUpperCase(Locale.ROOT))
-                .map(mapper::toResponse)
+        String normalizedSku = sku.toUpperCase(Locale.ROOT);
+        return repository.findAvailableQuantityBySku(normalizedSku)
+                .map(quantity -> mapper.toResponse(normalizedSku, quantity))
                 .orElseThrow(StockNotFoundException::new);
     }
 }

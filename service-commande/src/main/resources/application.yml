@@ -5,6 +5,12 @@ spring:
     name: service-commande
   config:
     import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
+  profiles:
+    default: postgres
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
   security:
     oauth2:
       resourceserver:

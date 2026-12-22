@@ -12,14 +12,14 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "user_profiles")
+@Table(name = "users")
 public class UserProfile {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "subject_id", nullable = false, unique = true, length = 128)
+    @Column(name = "keycloak_id", nullable = false, unique = true, length = 128)
     private String subjectId;
 
     @Column(nullable = false, unique = true, length = 100)

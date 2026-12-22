@@ -25,6 +25,30 @@ spring:
               uri: lb://service-utilisateurs
               predicates:
                 - Path=/api/utilisateurs/**
+            - id: catalogue
+              uri: lb://service-catalogue
+              predicates:
+                - Path=/api/catalogue/**
+            - id: notifications
+              uri: lb://service-notification
+              predicates:
+                - Path=/api/notifications/**
+            - id: fournisseurs
+              uri: lb://service-fournisseurs
+              predicates:
+                - Path=/api/fournisseurs/**
+            - id: finance
+              uri: lb://service-finance
+              predicates:
+                - Path=/api/finance/**
+            - id: analytics
+              uri: lb://service-analytics
+              predicates:
+                - Path=/api/analytics/**
+            - id: agents
+              uri: lb://service-agents-ia
+              predicates:
+                - Path=/api/agents/**
 eureka:
   client:
     service-url:

@@ -28,6 +28,10 @@
         <module>service-commande</module>
         <module>service-utilisateurs</module>
         <module>service-notification</module>
+        <module>service-fournisseurs</module>
+        <module>service-finance</module>
+        <module>service-analytics</module>
+        <module>service-agents-ia</module>
     </modules>
 
     <dependencyManagement>

@@ -1,0 +1,7 @@
+spring:
+  config:
+    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
+  datasource:
+    url: ${COMMANDE_DB_URL:jdbc:postgresql://localhost:5435/commande}
+    username: ${COMMANDE_DB_USER}
+    password: ${COMMANDE_DB_PASSWORD}

@@ -1,0 +1,7 @@
+spring:
+  config:
+    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
+  datasource:
+    url: ${FOURNISSEURS_DB_URL:jdbc:postgresql://localhost:5437/fournisseurs}
+    username: ${FOURNISSEURS_DB_USER}
+    password: ${FOURNISSEURS_DB_PASSWORD}

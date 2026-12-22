@@ -1,0 +1,7 @@
+spring:
+  config:
+    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
+  datasource:
+    url: ${CATALOGUE_DB_URL:jdbc:postgresql://localhost:5434/catalogue}
+    username: ${CATALOGUE_DB_USER}
+    password: ${CATALOGUE_DB_PASSWORD}

@@ -1,17 +1,21 @@
 # Plateforme de gestion d’entreprise
 
-Le dépôt Maven regroupe huit applications Spring Boot. Chaque application possède son propre `pom.xml`, sa classe de démarrage et sa configuration. La racine centralise les versions et permet de tester tous les modules ensemble.
+Le dépôt Maven regroupe douze applications Spring Boot : neuf services métier et trois composants d'infrastructure. Chaque application possède son propre `pom.xml`, sa classe de démarrage et sa configuration. La racine centralise les versions et permet de tester tous les modules ensemble.
 
 | Module | Port local | Responsabilité | État |
 | --- | --- | --- | --- |
 | `service-discovery` | 8761 | Annuaire Eureka | Opérationnel |
 | `config-server` | 8888 | Distribution de la configuration depuis `config-repo/` | Opérationnel |
-| `api-gateway` | 8080 | Point d’entrée HTTP et routage vers les services | Routes stock et commandes |
-| `service-catalogue` | 8081 | Fiches produit et catégories | Squelette |
-| `service-stock` | 8082 | Quantités en stock par référence | Lecture du stock |
+| `api-gateway` | 8080 | Point d’entrée HTTP et routage vers les services | Routes des neuf domaines |
+| `service-catalogue` | 8081 | Fiches produit et catégories | Schéma PostgreSQL |
+| `service-stock` | 8082 | Entrepôts, quantités, réservations et mouvements | Lecture du stock disponible et schéma PostgreSQL |
 | `service-commande` | 8083 | Vérification de la disponibilité, puis gestion des commandes | Vérification via OpenFeign |
 | `service-utilisateurs` | 8084 | Profils associés aux identités Keycloak | API de profil |
-| `service-notification` | 8085 | Notifications et suivi des envois | Squelette |
+| `service-notification` | 8085 | Notifications et suivi des envois | Schéma PostgreSQL |
+| `service-fournisseurs` | 8086 | Fournisseurs, achats et réceptions | Schéma PostgreSQL |
+| `service-finance` | 8087 | Facturation, paiements et comptabilité | Schéma PostgreSQL |
+| `service-analytics` | 8088 | Indicateurs, rapports et données agrégées | Schéma PostgreSQL |
+| `service-agents-ia` | 8089 | Agents, exécutions, conversations et documents | Schéma PostgreSQL |
 
 ## Organisation d’un service métier
 
@@ -42,7 +46,7 @@ Les contrôleurs délèguent les cas d’usage à `services`. Les API échangent
 
 La passerelle résout `service-commande` via Eureka. `CommandeService` appelle ensuite `StockClient`, dont le nom Feign `service-stock` correspond au nom enregistré dans Eureka. Spring Cloud LoadBalancer sélectionne une instance du stock. Le contrat HTTP expose la référence et sa quantité. Un stock insuffisant renvoie une réponse métier avec `disponible: false`, une référence inconnue renvoie HTTP 404 et une indisponibilité du service de stock renvoie HTTP 503.
 
-La vérification est en lecture seule. La réservation du stock et la création d’une commande sont prévues dans le backlog.
+La vérification est en lecture seule et agrège les quantités disponibles par SKU dans les différents entrepôts, après déduction des réservations. La réservation du stock et la création d’une commande sont prévues dans le backlog.
 
 ## Démarrage local sous Windows
 
@@ -59,27 +63,57 @@ $demande = @{ sku = 'DEMO-001'; quantite = 3 } | ConvertTo-Json -Compress
 Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/commandes/verification-stock -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body $demande
 ```
 
-Les services Stock et Utilisateurs utilisent PostgreSQL par défaut. Flyway applique leurs migrations de schéma. Pour essayer le parcours de démonstration sur une base stock vide, insérer les références suivantes depuis l'éditeur SQL de pgAdmin, après le premier démarrage du service Stock.
+Les neuf services métier utilisent PostgreSQL par défaut. Flyway applique leurs migrations de schéma. Pour essayer le parcours de démonstration sur une base stock vide, insérer les références suivantes depuis l'éditeur SQL de pgAdmin, après le premier démarrage du service Stock.
 
 ```sql
-INSERT INTO stock_items (sku, quantity)
-VALUES ('DEMO-001', 25), ('DEMO-002', 0)
-ON CONFLICT (sku) DO NOTHING;
+INSERT INTO warehouses (name) VALUES ('Entrepôt principal')
+ON CONFLICT (name) DO NOTHING;
+INSERT INTO stocks (sku, warehouse_id, quantity)
+SELECT demo.sku, warehouse.id, demo.quantity
+FROM (VALUES ('DEMO-001', 25), ('DEMO-002', 0)) AS demo(sku, quantity)
+CROSS JOIN warehouses warehouse
+WHERE warehouse.name = 'Entrepôt principal'
+ON CONFLICT (sku, warehouse_id) DO NOTHING;
 ```
 
 Le profil explicite `local` conserve H2 en mémoire pour les tests automatisés et l'exécution isolée. Les URL de découverte et de configuration se règlent via `EUREKA_URL` et `CONFIG_SERVER_URL`.
 
 ## Bases de données PostgreSQL et pgAdmin
 
-Chaque service disposant d'une persistance possède ses propres identifiants, conteneur PostgreSQL 16 et volume Docker en développement. Catalogue, Commande et Notification pourront disposer de leur propre base lors de l'implémentation de leur persistance.
+Chaque service métier possède ses propres identifiants, conteneur PostgreSQL 16 et volume Docker en développement. Le catalogue est séparé du stock pour conserver le découpage existant. Les identifiants de ressources appartenant à un autre domaine sont des références externes, sans clé étrangère entre bases. Keycloak gère l'authentification, les mots de passe et les rôles.
 
 | Base | Hôte Docker (pgAdmin) | Port Docker | Port hôte | Utilisateur |
 | --- | --- | --- | --- | --- |
 | `utilisateurs` | `utilisateurs-db` | 5432 | 5432 | `UTILISATEURS_DB_USER` |
 | `stock` | `stock-db` | 5432 | 5433 | `STOCK_DB_USER` |
+| `catalogue` | `catalogue-db` | 5432 | 5434 | `CATALOGUE_DB_USER` |
+| `commande` | `commande-db` | 5432 | 5435 | `COMMANDE_DB_USER` |
+| `notification` | `notification-db` | 5432 | 5436 | `NOTIFICATION_DB_USER` |
+| `fournisseurs` | `fournisseurs-db` | 5432 | 5437 | `FOURNISSEURS_DB_USER` |
+| `finance` | `finance-db` | 5432 | 5438 | `FINANCE_DB_USER` |
+| `analytics` | `analytics-db` | 5432 | 5439 | `ANALYTICS_DB_USER` |
+| `agents_ia` | `agents-ia-db` | 5432 | 5440 | `AGENTS_IA_DB_USER` |
 | `keycloak` (nom défini dans `KC_DB_NAME`) | `keycloak-db` | 5432 | interne | `KC_DB_USER` |
 
-Ouvrir [pgAdmin](http://localhost:5050) et se connecter avec `PGADMIN_DEFAULT_EMAIL` et `PGADMIN_DEFAULT_PASSWORD` définis dans `.env`. Les trois serveurs sont préenregistrés avec les noms et utilisateurs par défaut. À la première connexion à une base, saisir son mot de passe correspondant dans `.env`. Si les noms ou utilisateurs ont été personnalisés, les modifier dans les propriétés du serveur pgAdmin. Flyway crée les tables automatiquement au démarrage des services Java.
+Ouvrir [pgAdmin](http://localhost:5050) et se connecter avec `PGADMIN_DEFAULT_EMAIL` et `PGADMIN_DEFAULT_PASSWORD` définis dans `.env`. Les dix serveurs sont définis dans `docker/pgadmin/servers.json` avec les noms et utilisateurs par défaut. Lors de la première initialisation du volume pgAdmin, ils sont préenregistrés. Sur un volume pgAdmin préexistant, ajouter les nouveaux serveurs à partir du tableau ou importer leurs définitions avec l'outil Import/Export Servers. Saisir le mot de passe correspondant dans `.env` à la première connexion. Flyway crée les tables automatiquement au démarrage des services Java.
+
+### Schéma métier (59 tables)
+
+| Base | Tables métier |
+| --- | --- |
+| `utilisateurs` (5) | `users`, `employees`, `departments`, `addresses`, `audit_logs` |
+| `catalogue` (2) | `products`, `categories` |
+| `stock` (5) | `warehouses`, `stocks`, `stock_movements`, `stock_reservations`, `stock_alerts` |
+| `commande` (9) | `customers`, `customer_addresses`, `orders`, `order_items`, `order_status_history`, `quotations`, `quotation_items`, `returns`, `return_items` |
+| `fournisseurs` (8) | `suppliers`, `supplier_products`, `purchase_requests`, `purchase_request_items`, `purchase_orders`, `purchase_order_items`, `goods_receipts`, `goods_receipt_items` |
+| `finance` (9) | `invoices`, `invoice_items`, `payments`, `expenses`, `expense_categories`, `accounts`, `journal_entries`, `journal_entry_lines`, `budgets` |
+| `notification` (5) | `notifications`, `notification_templates`, `notification_preferences`, `notification_logs`, `device_tokens` |
+| `analytics` (7) | `sales_metrics`, `product_metrics`, `inventory_metrics`, `financial_metrics`, `supplier_metrics`, `reports`, `kpi_definitions` |
+| `agents_ia` (9) | `agents`, `conversations`, `messages`, `agent_executions`, `tool_executions`, `documents`, `document_chunks`, `ai_recommendations`, `ai_feedback` |
+
+Les migrations préservent les profils en renommant `user_profiles` en `users` et recopient les stocks existants vers `stocks` dans un entrepôt de référence. `stock_items_legacy` conserve les anciennes données. Les SKU historiques sans identifiant Catalogue restent utilisables jusqu'à leur association à un produit.
+
+Les schémas techniques comprennent `outbox_events` pour les producteurs, `processed_events` pour les consommateurs, `idempotency_keys` pour les opérations métier sensibles et l'historique Flyway automatique de chaque base. Les tables préparent les futurs flux Kafka. Le stockage des embeddings utilise un tableau de flottants PostgreSQL, en attendant une migration vers pgvector destinée à la recherche vectorielle. Les nouveaux services exposent un ping public et possèdent la structure Java nécessaire aux futurs cas d'usage. Les opérations CRUD, le traitement Kafka et l'exécution Spring AI seront implémentés dans leurs sprints métier.
 
 Les services Java lancés depuis la racine lisent également le fichier `.env` pour le profil PostgreSQL. Des variables d'environnement explicites permettent de remplacer ces valeurs, notamment pour une installation distante. Enregistrer les paramètres de base sous forme de valeurs simples (sans guillemets) dans `.env`.
 
@@ -101,7 +135,7 @@ Le socle d’authentification est désormais basé sur Keycloak, OAuth 2.0 Autho
 
 ### Démarrage local (manuel avec PostgreSQL)
 
-1. Ouvrir Docker Desktop. Depuis la racine, créer `.env` si le fichier est absent, puis renseigner les identifiants Keycloak, PostgreSQL et pgAdmin. Pour une installation existante, ajouter les nouvelles variables Stock et pgAdmin de `.env.example` au fichier `.env`. Les paramètres SMTP de l'exemple utilisent Mailpit pour les courriels locaux.
+1. Ouvrir Docker Desktop. Depuis la racine, créer `.env` si le fichier est absent, puis renseigner les identifiants Keycloak, PostgreSQL et pgAdmin. Pour une installation existante, ajouter les nouvelles variables des bases métier de `.env.example` au fichier `.env`. Les paramètres SMTP de l'exemple utilisent Mailpit pour les courriels locaux.
    ```powershell
    if (-not (Test-Path .env)) { Copy-Item .env.example .env }
    notepad .env
@@ -123,6 +157,10 @@ Le socle d’authentification est désormais basé sur Keycloak, OAuth 2.0 Autho
    java -jar service-stock/target/service-stock-0.0.1-SNAPSHOT.jar
    java -jar service-commande/target/service-commande-0.0.1-SNAPSHOT.jar
    java -jar service-notification/target/service-notification-0.0.1-SNAPSHOT.jar
+   java -jar service-fournisseurs/target/service-fournisseurs-0.0.1-SNAPSHOT.jar
+   java -jar service-finance/target/service-finance-0.0.1-SNAPSHOT.jar
+   java -jar service-analytics/target/service-analytics-0.0.1-SNAPSHOT.jar
+   java -jar service-agents-ia/target/service-agents-ia-0.0.1-SNAPSHOT.jar
    java -jar api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar
    ```
 5. Démarrer le frontend:
@@ -176,7 +214,7 @@ Configurer les services Java avec `KEYCLOAK_ISSUER_URI` (URL HTTPS publique suiv
 | 1 · Socle et disponibilité | Discovery, Config, Gateway, Stock, Commande | La passerelle consulte le stock via Commande et Feign, avec des réponses distinctes pour la rupture, la référence inconnue et le service indisponible. |
 | 2 · Catalogue, comptes et interface Angular | Catalogue, Utilisateurs, Gateway, frontend | Un utilisateur authentifié consulte les produits et leur disponibilité selon son rôle. |
 | 3 · Commandes et notifications | Commande, Stock, Notification | Une commande réserve le stock sans survente et produit un événement Kafka pouvant être traité sans envoi en double. |
-| 4 · Premier micro-agent IA | Stock, futur service d’agents | L’agent explique les stocks critiques à partir des données de l’API de stock. |
-| 5 · Extension des domaines | Fournisseurs, Finances et agents spécialisés | Les données métier alimentent les agents de ventes, finances et documents, puis le superviseur coordonne les demandes qui couvrent plusieurs domaines. |
+| 4 · Premier micro-agent IA | Stock, `service-agents-ia`, Analytics | L’agent explique les stocks critiques à partir des données de l’API de stock. |
+| 5 · Extension des domaines | Fournisseurs, Finance, Analytics et agents spécialisés | Les données métier alimentent les agents de ventes, finances et documents, puis le superviseur coordonne les demandes qui couvrent plusieurs domaines. |
 
 Chaque tâche précise le module responsable, le contrat API ou événementiel touché et le résultat à démontrer en revue de sprint.
