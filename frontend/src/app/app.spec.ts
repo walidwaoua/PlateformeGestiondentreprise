@@ -35,8 +35,8 @@ describe('Smart Enterprise', () => {
     };
   };
 
-  const respond = (data = snapshot()) => TestBed.inject(HttpTestingController)
-    .expectOne('/api/analytics/dashboard').flush(data);
+  const respond = (data = snapshot(), force = false) => TestBed.inject(HttpTestingController)
+    .expectOne(force ? '/api/analytics/dashboard?refresh=true' : '/api/analytics/dashboard').flush(data);
 
   beforeEach(() => {
     loginDestination = undefined;
@@ -129,7 +129,7 @@ describe('Smart Enterprise', () => {
     expect(entry.request.body).toEqual({ stockId: 2, quantity: 17 });
     entry.flush(null, { status: 201, statusText: 'Created' });
     await Promise.resolve();
-    respond(snapshot(25));
+    respond(snapshot(25), true);
     await register;
     harness.detectChanges();
     expect(page.querySelector('.ring-center strong')?.textContent).toContain('67');
@@ -165,7 +165,7 @@ describe('Smart Enterprise', () => {
     page.querySelector<HTMLButtonElement>('.data-notice button')!.click();
     harness.detectChanges();
     expect(page.querySelector('app-loading-screen')).not.toBeNull();
-    respond();
+    respond(snapshot(), true);
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(page.querySelector('app-loading-screen')).toBeNull();
@@ -174,7 +174,7 @@ describe('Smart Enterprise', () => {
     const refresh = TestBed.inject(DashboardDataStore).refresh();
     harness.detectChanges();
     expect(page.querySelector('app-loading-screen')).toBeNull();
-    respond();
+    respond(snapshot(), true);
     await refresh;
   });
 

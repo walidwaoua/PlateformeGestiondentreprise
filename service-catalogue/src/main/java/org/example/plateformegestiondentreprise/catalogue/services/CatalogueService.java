@@ -4,19 +4,23 @@ import java.util.List;
 import org.example.plateformegestiondentreprise.catalogue.dtos.CatalogueProductResponse;
 import org.example.plateformegestiondentreprise.catalogue.repositories.CatalogueQueryRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CatalogueService {
 
     private final CatalogueQueryRepository repository;
+    private final CatalogueCache cache;
 
-    public CatalogueService(CatalogueQueryRepository repository) {
+    public CatalogueService(CatalogueQueryRepository repository, CatalogueCache cache) {
         this.repository = repository;
+        this.cache = cache;
     }
 
-    @Transactional(readOnly = true)
     public List<CatalogueProductResponse> findProducts() {
-        return repository.findProducts();
+        return cache.readProducts().orElseGet(() -> {
+            List<CatalogueProductResponse> products = repository.findProducts();
+            cache.storeProducts(products);
+            return products;
+        });
     }
 }

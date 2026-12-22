@@ -4,6 +4,7 @@ import java.util.List;
 import org.example.plateformegestiondentreprise.catalogue.dtos.CatalogueProductResponse;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class CatalogueQueryRepository {
@@ -14,6 +15,7 @@ public class CatalogueQueryRepository {
         this.jdbc = jdbc;
     }
 
+    @Transactional(readOnly = true)
     public List<CatalogueProductResponse> findProducts() {
         return jdbc.query("""
                 SELECT p.id, p.sku, p.name, COALESCE(c.name, 'Sans catégorie') AS category, p.status

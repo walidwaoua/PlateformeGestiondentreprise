@@ -5,6 +5,7 @@ import org.example.plateformegestiondentreprise.analytics.services.DashboardServ
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -19,8 +20,8 @@ public class AnalyticsController {
 
     @GetMapping("/dashboard")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public DashboardResponse dashboard() {
-        return dashboardService.readDashboard();
+    public DashboardResponse dashboard(@RequestParam(defaultValue = "false") boolean refresh) {
+        return refresh ? dashboardService.refreshDashboard() : dashboardService.readDashboard();
     }
 
     @GetMapping("/public/ping")

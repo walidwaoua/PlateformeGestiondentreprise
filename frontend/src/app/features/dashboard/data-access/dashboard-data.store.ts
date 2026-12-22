@@ -66,9 +66,9 @@ export class DashboardDataStore {
   start(): void {
     if (this.interval !== undefined) return;
     this.active = true;
-    void this.refresh();
+    void this.refresh(false);
     this.interval = setInterval(() => {
-      if (!this.loading() && !document.hidden) void this.refresh();
+      if (!this.loading() && !document.hidden) void this.refresh(false);
     }, 30_000);
   }
 
@@ -82,13 +82,15 @@ export class DashboardDataStore {
     this.failure.set('');
   }
 
-  async refresh(): Promise<boolean> {
+  async refresh(force = true): Promise<boolean> {
     if (!this.active) return false;
     const version = ++this.requestVersion;
     this.refreshing.set(true);
     try {
       const result = await firstValueFrom(
-        this.http.get<DashboardSnapshot>(`${authConfig.trustedApiBaseUrls[0]}/analytics/dashboard`).pipe(timeout(25_000)),
+        this.http.get<DashboardSnapshot>(`${authConfig.trustedApiBaseUrls[0]}/analytics/dashboard`, {
+          params: force ? { refresh: 'true' } : {},
+        }).pipe(timeout(25_000)),
       );
       if (version === this.requestVersion) {
         this.current.set(result);

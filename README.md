@@ -117,6 +117,26 @@ Les schémas techniques comprennent `outbox_events` pour les producteurs, `proce
 
 Les services Java lancés depuis la racine lisent également le fichier `.env` pour le profil PostgreSQL. Des variables d'environnement explicites permettent de remplacer ces valeurs, notamment pour une installation distante. Enregistrer les paramètres de base sous forme de valeurs simples (sans guillemets) dans `.env`.
 
+## Cache Redis
+
+Catalogue utilise Redis pour mettre en cache la liste des produits pendant 15 secondes (`smart-enterprise:catalogue:products:v1`). Analytics conserve également le tableau de bord agrégé pendant 15 secondes (`smart-enterprise:analytics:dashboard:v1`), ce qui évite de répéter les appels OpenFeign lors de consultations rapprochées. Les données métier restent enregistrées dans leurs bases PostgreSQL respectives. Les vérifications de disponibilité continuent à interroger Stock directement. Le bouton Actualiser et l'enregistrement d'une entrée de stock forcent Analytics à recalculer le résultat en appelant les services métier (`GET /api/analytics/dashboard?refresh=true`).
+
+Ajouter `REDIS_PASSWORD` au fichier `.env` si ce paramètre est absent, avec un mot de passe propre à l'installation. Depuis la racine du projet, démarrer Redis seul ou avec les autres conteneurs.
+
+```powershell
+docker compose up -d --wait redis
+docker compose exec redis redis-cli ping
+```
+
+Le port local est `6379`. Les variables `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `CATALOGUE_CACHE_TTL_SECONDS` et `ANALYTICS_CACHE_TTL_SECONDS` peuvent être renseignées dans `.env`. Utiliser un mot de passe Redis sur une installation distante et restreindre l'accès réseau. Le cache local n'utilise pas de volume persistant. Si Redis est indisponible, Catalogue continue à lire PostgreSQL et Analytics continue à interroger les services via OpenFeign. Le profil H2 `local` désactive les caches. Les variables `CATALOGUE_CACHE_ENABLED=false` et `ANALYTICS_CACHE_ENABLED=false` permettent de les désactiver séparément.
+
+Après avoir consulté le tableau de bord, vérifier la clé dans Redis.
+
+```powershell
+docker compose exec redis redis-cli TTL smart-enterprise:catalogue:products:v1
+docker compose exec redis redis-cli TTL smart-enterprise:analytics:dashboard:v1
+```
+
 ## Frontend Angular
 
 Le dossier [frontend/](frontend/) contient une application Angular avec sa propre configuration npm. Depuis la racine, lancer `cd frontend`, puis `npm ci` et `npm start`. Le serveur de développement écoute sur le port 4200 et transmet les requêtes `/api/**` à la passerelle sur le port 8080.
@@ -154,7 +174,7 @@ Le socle d’authentification est désormais basé sur Keycloak, OAuth 2.0 Autho
    if (-not (Test-Path .env)) { Copy-Item .env.example .env }
    notepad .env
    ```
-2. Démarrer PostgreSQL, pgAdmin, Keycloak et Mailpit, puis attendre que Keycloak soit prêt. Pour une installation Keycloak ayant utilisé H2, suivre d'abord la procédure de migration ci-dessous afin de conserver les comptes.
+2. Démarrer PostgreSQL, pgAdmin, Redis, Keycloak et Mailpit, puis attendre que Keycloak soit prêt. Pour une installation Keycloak ayant utilisé H2, suivre d'abord la procédure de migration ci-dessous afin de conserver les comptes.
    ```powershell
    docker compose up -d --wait
    ```

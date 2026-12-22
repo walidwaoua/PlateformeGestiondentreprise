@@ -23,14 +23,21 @@ public class DashboardService {
     private final CatalogueClient catalogue;
     private final StockClient stock;
     private final CommandeClient commandes;
+    private final DashboardCache cache;
 
-    public DashboardService(CatalogueClient catalogue, StockClient stock, CommandeClient commandes) {
+    public DashboardService(CatalogueClient catalogue, StockClient stock, CommandeClient commandes, DashboardCache cache) {
         this.catalogue = catalogue;
         this.stock = stock;
         this.commandes = commandes;
+        this.cache = cache;
     }
 
     public DashboardResponse readDashboard() {
+        return cache.readDashboard().orElseGet(this::refreshDashboard);
+    }
+
+    public DashboardResponse refreshDashboard() {
+        long startedAt = System.currentTimeMillis();
         var catalogueProducts = catalogue.findProducts();
         var stockSnapshot = stock.readDashboard();
         var orders = commandes.findOrders();
@@ -50,7 +57,9 @@ public class DashboardService {
 
         stocksBySku.forEach((sku, positions) ->
                 products.add(product(sku, sku, "Hors catalogue", false, positions)));
-        return new DashboardResponse(products, stockSnapshot.movements(), orders, Instant.now());
+        var dashboard = new DashboardResponse(products, stockSnapshot.movements(), orders, Instant.now());
+        cache.storeDashboard(dashboard, startedAt);
+        return dashboard;
     }
 
     private DashboardProduct product(String sku, String name, String category, boolean active,
