@@ -1,0 +1,31 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Stock",
+      "Group": "Smart Enterprise",
+      "Host": "stock-db",
+      "Port": 5432,
+      "MaintenanceDB": "stock",
+      "Username": "stock",
+      "SSLMode": "prefer"
+    },
+    "2": {
+      "Name": "Utilisateurs",
+      "Group": "Smart Enterprise",
+      "Host": "utilisateurs-db",
+      "Port": 5432,
+      "MaintenanceDB": "utilisateurs",
+      "Username": "utilisateurs",
+      "SSLMode": "prefer"
+    },
+    "3": {
+      "Name": "Keycloak",
+      "Group": "Smart Enterprise",
+      "Host": "keycloak-db",
+      "Port": 5432,
+      "MaintenanceDB": "keycloak",
+      "Username": "keycloak",
+      "SSLMode": "prefer"
+    }
+  }
+}

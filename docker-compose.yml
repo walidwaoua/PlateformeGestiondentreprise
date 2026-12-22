@@ -1,4 +1,70 @@
 services:
+  utilisateurs-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: utilisateurs
+      POSTGRES_USER: ${UTILISATEURS_DB_USER}
+      POSTGRES_PASSWORD: ${UTILISATEURS_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - utilisateurs-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - security-net
+
+  stock-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: stock
+      POSTGRES_USER: ${STOCK_DB_USER}
+      POSTGRES_PASSWORD: ${STOCK_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - stock-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - security-net
+
+  keycloak-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${KC_DB_NAME}
+      POSTGRES_USER: ${KC_DB_USER}
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD}
+    volumes:
+      - keycloak-local-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - security-net
+
+  pgadmin:
+    image: dpage/pgadmin4:9.20
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+      PGADMIN_DISABLE_POSTFIX: "1"
+    ports:
+      - "127.0.0.1:5050:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    networks:
+      - security-net
+
   mailpit:
     image: axllent/mailpit:v1.27.4
     ports:
@@ -14,6 +80,11 @@ services:
       - --import-realm
       - --http-port=9000
     environment:
+      KC_DB: postgres
+      KC_DB_URL_HOST: keycloak-db
+      KC_DB_URL_DATABASE: ${KC_DB_NAME}
+      KC_DB_USERNAME: ${KC_DB_USER}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
       KC_HEALTH_ENABLED: "true"
       KC_METRICS_ENABLED: "true"
       KC_HTTP_MANAGEMENT_PORT: "9001"
@@ -34,9 +105,11 @@ services:
     ports:
       - "127.0.0.1:9000:9000"
     volumes:
-      - keycloak-dev-data:/opt/keycloak/data
       - ./keycloak/realms:/opt/keycloak/data/import:ro
       - ./keycloak/themes:/opt/keycloak/themes:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "bash", "-ec", "{ printf 'HEAD /health/ready HTTP/1.0\\r\\n\\r\\n' >&0; grep -q '^HTTP/1.0 200'; } 0<>/dev/tcp/127.0.0.1/9001"]
       interval: 20s
@@ -50,4 +123,7 @@ networks:
     driver: bridge
 
 volumes:
-  keycloak-dev-data:
+  utilisateurs-postgres-data:
+  stock-postgres-data:
+  keycloak-local-postgres-data:
+  pgadmin-data:

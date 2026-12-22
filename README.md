@@ -46,7 +46,7 @@ La vérification est en lecture seule. La réservation du stock et la création 
 
 ## Démarrage local sous Windows
 
-Suivre la procédure de [démarrage local avec Keycloak](#démarrage-local-manuel-base-h2-pour-tests), depuis la racine du dépôt avec Java 17 ou supérieur, Maven, Node.js et Docker Desktop. Le Config Server lit le dossier `config-repo/` relatif au répertoire de lancement.
+Suivre la procédure de [démarrage local avec PostgreSQL](#démarrage-local-manuel-avec-postgresql), depuis la racine du dépôt avec Java 17 ou supérieur, Maven, Node.js et Docker Desktop. Le Config Server lit le dossier `config-repo/` relatif au répertoire de lancement.
 
 Quand `SERVICE-STOCK` et `SERVICE-COMMANDE` apparaissent dans Eureka sur le port 8761, vérifier les routes publiques. Le parcours métier nécessite un access token Keycloak.
 
@@ -59,7 +59,29 @@ $demande = @{ sku = 'DEMO-001'; quantite = 3 } | ConvertTo-Json -Compress
 Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/commandes/verification-stock -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body $demande
 ```
 
-Le profil local du stock utilise H2 en mémoire et charge deux références de démonstration. Pour utiliser MySQL, lancer le stock avec `SPRING_PROFILES_ACTIVE=mysql` et définir `STOCK_DB_URL`, `STOCK_DB_USER` et `STOCK_DB_PASSWORD`. Flyway applique alors uniquement la migration de schéma. Les URL de découverte et de configuration se règlent via `EUREKA_URL` et `CONFIG_SERVER_URL`.
+Les services Stock et Utilisateurs utilisent PostgreSQL par défaut. Flyway applique leurs migrations de schéma. Pour essayer le parcours de démonstration sur une base stock vide, insérer les références suivantes depuis l'éditeur SQL de pgAdmin, après le premier démarrage du service Stock.
+
+```sql
+INSERT INTO stock_items (sku, quantity)
+VALUES ('DEMO-001', 25), ('DEMO-002', 0)
+ON CONFLICT (sku) DO NOTHING;
+```
+
+Le profil explicite `local` conserve H2 en mémoire pour les tests automatisés et l'exécution isolée. Les URL de découverte et de configuration se règlent via `EUREKA_URL` et `CONFIG_SERVER_URL`.
+
+## Bases de données PostgreSQL et pgAdmin
+
+Chaque service disposant d'une persistance possède ses propres identifiants, conteneur PostgreSQL 16 et volume Docker en développement. Catalogue, Commande et Notification pourront disposer de leur propre base lors de l'implémentation de leur persistance.
+
+| Base | Hôte Docker (pgAdmin) | Port Docker | Port hôte | Utilisateur |
+| --- | --- | --- | --- | --- |
+| `utilisateurs` | `utilisateurs-db` | 5432 | 5432 | `UTILISATEURS_DB_USER` |
+| `stock` | `stock-db` | 5432 | 5433 | `STOCK_DB_USER` |
+| `keycloak` (nom défini dans `KC_DB_NAME`) | `keycloak-db` | 5432 | interne | `KC_DB_USER` |
+
+Ouvrir [pgAdmin](http://localhost:5050) et se connecter avec `PGADMIN_DEFAULT_EMAIL` et `PGADMIN_DEFAULT_PASSWORD` définis dans `.env`. Les trois serveurs sont préenregistrés avec les noms et utilisateurs par défaut. À la première connexion à une base, saisir son mot de passe correspondant dans `.env`. Si les noms ou utilisateurs ont été personnalisés, les modifier dans les propriétés du serveur pgAdmin. Flyway crée les tables automatiquement au démarrage des services Java.
+
+Les services Java lancés depuis la racine lisent également le fichier `.env` pour le profil PostgreSQL. Des variables d'environnement explicites permettent de remplacer ces valeurs, notamment pour une installation distante. Enregistrer les paramètres de base sous forme de valeurs simples (sans guillemets) dans `.env`.
 
 ## Frontend Angular
 
@@ -77,14 +99,14 @@ Le socle d’authentification est désormais basé sur Keycloak, OAuth 2.0 Autho
 - **Frontend Angular**: intégration Keycloak JS, garde d’authentification, garde par rôle, interceptor Bearer token uniquement vers URLs API de confiance, renouvellement automatique.
 - **Provisioning utilisateur métier**: `service-utilisateurs` utilise le `sub` et les informations signées du JWT. Le courriel doit être vérifié et les données transmises doivent correspondre aux claims. Les credentials restent dans Keycloak.
 
-### Démarrage local (manuel, base H2 pour tests)
+### Démarrage local (manuel avec PostgreSQL)
 
-1. Ouvrir Docker Desktop. Depuis la racine, créer `.env` si le fichier est absent, puis changer `KEYCLOAK_ADMIN` et `KEYCLOAK_ADMIN_PASSWORD`. Les paramètres SMTP de l'exemple utilisent Mailpit pour les courriels locaux.
+1. Ouvrir Docker Desktop. Depuis la racine, créer `.env` si le fichier est absent, puis renseigner les identifiants Keycloak, PostgreSQL et pgAdmin. Pour une installation existante, ajouter les nouvelles variables Stock et pgAdmin de `.env.example` au fichier `.env`. Les paramètres SMTP de l'exemple utilisent Mailpit pour les courriels locaux.
    ```powershell
    if (-not (Test-Path .env)) { Copy-Item .env.example .env }
    notepad .env
    ```
-2. Démarrer Keycloak et Mailpit, puis attendre que Keycloak soit prêt.
+2. Démarrer PostgreSQL, pgAdmin, Keycloak et Mailpit, puis attendre que Keycloak soit prêt. Pour une installation Keycloak ayant utilisé H2, suivre d'abord la procédure de migration ci-dessous afin de conserver les comptes.
    ```powershell
    docker compose up -d --wait
    ```
@@ -113,7 +135,21 @@ Le socle d’authentification est désormais basé sur Keycloak, OAuth 2.0 Autho
 
 La console d'administration Keycloak est disponible à `http://localhost:9000/admin/`. Utiliser le compte bootstrap du fichier `.env` pour administrer le realm `smart-enterprise` et attribuer le rôle `ADMIN` à un utilisateur autorisé.
 
-Un realm déjà importé dans un volume possède sa propre configuration. Pour conserver ses utilisateurs et appliquer les changements, modifier les paramètres SMTP, les URLs du client `smart-enterprise-spa` et son scope par défaut `basic` depuis la console d'administration. Keycloak ignore l'import au démarrage si le realm existe.
+Un realm déjà importé dans une base possède sa propre configuration. Pour conserver ses utilisateurs et appliquer les changements, modifier les paramètres SMTP, les URLs du client `smart-enterprise-spa` et son scope par défaut `basic` depuis la console d'administration. Keycloak ignore l'import au démarrage si le realm existe.
+
+### Migration d'un Keycloak local H2 existant
+
+L'ancien volume `plateformegestiondentreprise_keycloak-dev-data` conserve la base H2. Si des comptes existent déjà dans ce volume, exporter ses realms et utilisateurs à l'arrêt, puis importer l'export dans une base PostgreSQL Keycloak vide avant de démarrer le serveur. Les commandes suivantes utilisent le nom de projet Docker Compose par défaut du dépôt. L'export contient des données sensibles et reste dans l'ancien volume local.
+
+```powershell
+docker compose up -d --wait keycloak-db
+docker compose stop keycloak
+docker run --rm -v plateformegestiondentreprise_keycloak-dev-data:/opt/keycloak/data quay.io/keycloak/keycloak:26.0.7 export --db=dev-file --dir /opt/keycloak/data/postgres-migration --users different_files
+docker compose run --rm --no-deps --entrypoint /bin/bash -v plateformegestiondentreprise_keycloak-dev-data:/opt/keycloak/migration-source:ro keycloak -ec 'unset KC_BOOTSTRAP_ADMIN_USERNAME KC_BOOTSTRAP_ADMIN_PASSWORD; exec /opt/keycloak/bin/kc.sh import --dir /opt/keycloak/migration-source/postgres-migration --override=false'
+docker compose up -d --wait
+```
+
+Vérifier le nombre d'utilisateurs et les rôles dans la console Keycloak. Les sessions actives devront se reconnecter. Conserver le volume H2 jusqu'à validation de la migration.
 
 ### Production (PostgreSQL Keycloak)
 
