@@ -155,6 +155,36 @@ Le frontend charge `GET /api/analytics/dashboard` via la Gateway et actualise le
 
 Le tableau affiche les données présentes dans les bases, y compris les états vides. Actualiser permet de récupérer les modifications faites dans les bases ou les API. Pour l'entrée de stock, le produit doit déjà disposer d'une position dans un entrepôt. La confirmation et la réservation de commande demeurent des cas d'usage métier à implémenter ; le formulaire actuel vérifie la disponibilité réellement sans créer de commande fictive.
 
+## Stock AI Agent (première version)
+
+L’assistant du dashboard et la page Agent de stock utilisent désormais `POST /api/agents/stock/ask` via la Gateway. `service-agents-ia` orchestre Spring AI 2.1.1 et les appels OpenFeign vers Stock. Les trois outils disponibles consultent une quantité par SKU, les références en rupture ou sous seuil et les quantités par entrepôt. Les calculs utilisent les quantités métier après déduction des réservations.
+
+Installer Ollama, démarrer le serveur local et télécharger le modèle compatible avec le Tool Calling. Ollama exécute le modèle sur la machine locale et ne demande pas de clé API.
+
+```powershell
+ollama serve
+```
+
+Depuis un autre terminal :
+
+```powershell
+ollama pull qwen2.5:1.5b
+ollama list
+```
+
+Renseigner ces variables dans le fichier `.env` local (ignoré par Git). Si Ollama est déjà lancé, il suffit de vérifier que le modèle est présent. Le service peut être démarré avec `STOCK_AI_PROVIDER=none` pour désactiver l'agent.
+
+```dotenv
+STOCK_AI_PROVIDER=ollama
+STOCK_AI_MODEL=qwen2.5:1.5b
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_CONTEXT_SIZE=2048
+```
+
+Compiler `mvn -pl service-agents-ia -am package`, démarrer ou redémarrer `service-agents-ia` (port 8089) et vérifier que Stock, Discovery, Gateway et Keycloak sont démarrés. Dans Angular, ouvrir Agent de stock et essayer `Quel est le stock disponible de DEMO-001 ?`, `Quels produits sont en rupture ?` ou `Dans quel entrepôt se trouve DEMO-001 ?` avec une référence réellement présente en base.
+
+L'API nécessite un JWT Keycloak avec le rôle USER ou ADMIN. Le jeton de la session est relayé uniquement vers Stock dans le contexte serveur des outils. Les outils n'exposent que des lectures. Les conversations persistantes, la recherche RAG, les ventes, les fournisseurs et les événements Kafka font partie des évolutions suivantes.
+
 ## Authentification et autorisation (Keycloak + OAuth2/OIDC)
 
 Le socle d’authentification est désormais basé sur Keycloak, OAuth 2.0 Authorization Code + PKCE (S256), et des API Spring Boot protégées en Resource Server JWT.

@@ -102,6 +102,29 @@ describe('Smart Enterprise', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Historique des commandes');
   });
 
+  it('sends stock assistant questions to the authenticated backend', async () => {
+    const harness = await RouterTestingHarness.create('/agent-stock');
+    respond();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const page = harness.routeNativeElement!;
+    const input = page.querySelector<HTMLInputElement>('app-stock-assistant input')!;
+    input.value = 'Quel est le stock de DEMO-001 ?';
+    input.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+    page.querySelector<HTMLButtonElement>('app-stock-assistant button[type="submit"]')!.click();
+    harness.detectChanges();
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/agents/stock/ask');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ question: 'Quel est le stock de DEMO-001 ?' });
+    expect(page.querySelector('.message.pending')).not.toBeNull();
+    request.flush({ answer: 'DEMO-001 dispose de 23 unités disponibles.' });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(page.querySelector('.log')?.textContent).toContain('23 unités disponibles');
+    expect(page.querySelector('.message.pending')).toBeNull();
+  });
+
   it('shows the logout loading screen while the session closes', async () => {
     const harness = await RouterTestingHarness.create('/');
     respond();

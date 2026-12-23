@@ -7,6 +7,23 @@ spring:
     import: "optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}"
   profiles:
     default: postgres
+  ai:
+    model:
+      chat: ${STOCK_AI_PROVIDER:ollama}
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      init:
+        pull-model-strategy: never
+      chat:
+        model: ${STOCK_AI_MODEL:qwen2.5:1.5b}
+        temperature: 0.0
+        num-ctx: ${OLLAMA_CONTEXT_SIZE:2048}
   jpa:
     open-in-view: false
     hibernate:
@@ -20,6 +37,9 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+spring.cloud.openfeign.client.config.default:
+  connect-timeout: 2000
+  read-timeout: 6000
 app:
   security:
     audience: ${KEYCLOAK_API_AUDIENCE:smart-enterprise-api}
